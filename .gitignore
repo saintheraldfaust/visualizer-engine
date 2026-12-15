@@ -15,6 +15,5 @@ studio/src-tauri/gen/
 proofs/output/
 studio/evidence/
 
-# Generated standalone review bundles
+# Generated standalone review bundle
 proofs/review.html
-design/review/review.html

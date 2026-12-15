@@ -62,9 +62,8 @@ async function hostStage(target){
 
 const started=performance.now();
 const host=['webkit','electron'].includes(target);
-if(target==='motion')execFileSync('./node_modules/.bin/esbuild',['src/motion-canvas-spike.mjs','--bundle','--format=esm','--outfile=.cache/motion-bundle.mjs']);
 const stage=host?await hostStage(target):target==='native'?null:await browserStage({
-  width:1080,height:1920,urlPath:target==='motion'?'motion-stage.html':'stage.html',
+  width:1080,height:1920,urlPath:'stage.html',
 });
 const startup=performance.now()-started;
 let rss=0;
@@ -89,7 +88,7 @@ try{
   results.displayListDigest=sha(toSVG(evaluate({...config,frame:117})));
   await writeFile(`${output}-portrait.png`,a);
   await writeFile(`${output}-landscape-alpha.png`,await frame({...config,width:1920,height:1080,alpha:true},117));
-  if(target==='canvas' || target==='svg' || target==='motion'){
+  if(target==='canvas' || target==='svg'){
     const preview = await stage.page.evaluate(async config=>{
       const draw=[],intervals=[];
       let lastTime=0;

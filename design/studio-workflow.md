@@ -23,4 +23,4 @@ Use **Files and revisions** to import an offline scene package or a Content Engi
 
 Run one production script through generation, art direction, revision and a Resolve export. Use the Spotify commission to test whether the generated sequence can make the clustering and constraint legible through movement. The generated drawing runtime needs persistent object choreography and reusable simulation recipes for that sequence. Validate the Content Engine return handoff against the actual counterpart before automating it.
 
-The desktop implements the selected [Light Table workspace](studio-interface.md) and Split Frame icon. The [workspace review](review/review.html) records the alternatives.
+The desktop implements the selected [Light Table workspace](studio-interface.md) and Split Frame icon.

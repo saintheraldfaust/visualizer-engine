@@ -1,7 +1,5 @@
 # Typography and color · r0.1 proposals
 
-Compare [the type and color board](../proofs/type-and-color.html) at full and mobile width.
-
 - Anton 2.116 for compact poster headings. Barlow Condensed 1.408 Bold and Medium for explanatory copy. Space Mono 1.003 for metadata and IDs. Pixelify Sans 1.000 for short signage samples. These families are authored choices.
 - Portrait labels of 35–52 px render at about 12–17 px in a 360 px viewport. Prioritize large type for mechanism labels. Set line breaks and label placements per orientation.
 - Barlow lacks ₦. The browser uses an Anton face for that glyph within the Barlow role. Space Mono also contains it. Noto Sans SC 2.004 is a static subset for 声音振动抵消转账随机取样路径. Production needs full declared glyph coverage, fallback and line-break checks.

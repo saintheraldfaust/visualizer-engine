@@ -10,4 +10,4 @@ Shot settings open from the viewer toolbar. Commissioning, sending a brief, and 
 
 The first-run and new-project states lead with creating a project or writing a brief. Example projects are available through a deliberate copy action. See [the workflow](studio-workflow.md) for import, edit, save and export steps.
 
-[Split Frame](../studio/src-tauri/icons/icon.png) is drawn from two solid registration shapes. The app package uses raster images generated at native icon sizes. The other icon and workspace options remain in the [review](review/review.html) as design history.
+[Split Frame](../studio/src-tauri/icons/icon.png) is drawn from two solid registration shapes. The app package uses raster images generated at native icon sizes.

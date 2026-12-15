@@ -34,7 +34,6 @@ The owner selected Light Table and Split Frame after reviewing the options. The 
 
 Each direction has an interactive empty brief and a review screen with the same Transfer Relay footage, beat markers and aspect switch. Compare where the eye lands, whether you can locate the next action, and whether the clip receives enough space. The Dock studies show the same marks at 96, 32 and 16 pixels.
 
-- [Interactive workspace and icon review](../design/review/review.html)
 - [Project and shot workflow](../design/studio-workflow.md)
 
 ### Rules for the selected implementation

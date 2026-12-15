@@ -20,4 +20,4 @@ Three credible ways to frame one shuffle experiment were sketched. Arcade puts t
 
 ## Third pass
 
-Compared the same seed and same beat at portrait phone scale. Arcade makes the experiment immediately recognizable but needed breathing room between the last track and readout. Workshop carries the same data with lower contrast in the ground and more space for diagrams. Exhibit clarifies letter IDs but makes category groups harder to see at a glance. Keep Exhibit for inserts and provide a color-independent cue in every environment. See the three matched frames and playable studies in [the gallery](../proofs/review.html).
+Compared the same seed and same beat at portrait phone scale. Arcade makes the experiment immediately recognizable but needed breathing room between the last track and readout. Workshop carries the same data with lower contrast in the ground and more space for diagrams. Exhibit clarifies letter IDs but makes category groups harder to see at a glance. Keep Exhibit for inserts and provide a color-independent cue in every environment. See the three matched frames and playable studies in [the gallery](../proofs/index.html).

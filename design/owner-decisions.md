@@ -1,6 +1,6 @@
 # Owner decisions · r0.3
 
-The questionnaires are in [the motion gallery](../proofs/review.html#decisions). Use single choices, check multiple options where they combine, or propose an alternative. Copy answers into the conversation. Record any feedback, the date and the corresponding proof version here and in the registry.
+Record questionnaire feedback, its date and the corresponding proof version here and in the registry.
 
 | State | Direction |
 |---|---|
