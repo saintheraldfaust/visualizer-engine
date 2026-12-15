@@ -14,3 +14,7 @@ studio/src-tauri/gen/
 # Generated media and local evidence
 proofs/output/
 studio/evidence/
+
+# Generated standalone review bundles
+proofs/review.html
+design/review/review.html
