@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visualizer Engine · Motion studies</title>
+<link rel="stylesheet" href="./src/fonts.css"><link rel="stylesheet" href="./src/gallery.css">
+</head><body>
+<header><a href="#top" class="wordmark">Visualizer Engine</a><nav aria-label="Page"><a href="#studies">Studies</a><a href="#directions">Visual directions</a><a href="#decisions">Decision gates</a></nav></header>
+<main id="top">
+  <section class="intro" aria-labelledby="title">
+    <p class="mono">HERALD FAUST / RESEARCH</p>
+    <h1 id="title">Motion studies</h1>
+    <p>Four explanatory scenes in portrait and landscape. Compare the shuffle treatments, then choose what should carry into the studio.</p>
+  </section>
+  <section id="studies" class="workbench" aria-label="Playable motion studies">
+    <aside><h2>Explainers</h2><div id="commissions" class="picker"></div><h2>Short studies</h2><div id="extras" class="picker"></div></aside>
+    <div class="player">
+      <div class="player-bar">
+        <label>Format <select id="format"><option value="portrait">Portrait 9:16</option><option value="landscape">Landscape 16:9</option></select></label>
+        <label id="style-row">Environment <select id="style"><option value="arcade">Arcade Lab</option><option value="workshop">Graph-Paper Workshop</option><option value="exhibit">Quiet Exhibit</option></select></label>
+        <label id="motion-row">Motion <select id="motion"><option value="hybrid">Mechanical / fluid</option><option value="stepped">Stepped / typed</option></select></label>
+        <label id="revision-row">Pass <select id="revision"><option value="2">Revised</option><option value="1">First study</option></select></label>
+        <label id="seed-row">Seed <input id="seed" type="number" min="0" max="4294967295" value="27"></label>
+        <label id="phase-row">Mismatch <input id="phase" type="number" min="0" max="180" value="135">°</label>
+        <label id="word-row">Last word <input id="word" type="text" maxlength="14" value="METHOD."></label>
+      </div>
+      <div class="stage" id="frame"><canvas id="preview" aria-label="Motion study preview"></canvas></div>
+      <div class="transport">
+        <button id="play" type="button">Play</button>
+        <button id="back" type="button" aria-label="Previous frame">−1</button>
+        <button id="forward" type="button" aria-label="Next frame">+1</button>
+        <input type="range" id="scrub" aria-label="Timeline frame" min="0">
+        <output id="time" for="scrub"></output>
+      </div>
+      <div id="cues" class="cues" aria-label="Scene beats"></div>
+    </div>
+    <div class="reading"><p class="mono">CURRENT STUDY</p><h2 id="study-title"></h2><p id="study-summary"></p><p id="study-note"></p><a id="clip" href="./output/shuffle-arcade-portrait.mp4">Open preset rendered MP4 ↗</a><div class="package"><label for="package-file">Try an editable scene</label><input id="package-file" type="file" accept=".json,application/json"><a href="./packages/shuffle-experiment.json" download>Sample scene JSON</a><p id="package-status" role="status"></p></div></div>
+  </section>
+  <section id="directions" class="directions"><h2>Three ways to frame the same shuffle</h2>
+    <p>Compare the same seed at the cluster reveal. The 36 tracks, layout order and statistics are shared.</p>
+    <div class="triptych" id="triptych"></div>
+  </section>
+  <section id="decisions" class="decisions"><h2>Decision gates</h2>
+    <p>Pick one or more where offered. Copy your answers into this conversation to record them. Add alternatives, requests for examples, or anything you want to defer.</p>
+    <form id="questionnaire"></form>
+    <label class="notes" for="notes">Notes, alternatives or requests for examples</label><textarea id="notes" rows="3"></textarea>
+    <div class="copy"><button type="button" id="copy">Copy decisions</button><span id="copy-status" role="status"></span></div>
+    <textarea id="response" rows="3" readonly aria-label="Decision codes to send"></textarea>
+  </section>
+</main><script type="module" src="./src/gallery.mjs"></script></body></html>

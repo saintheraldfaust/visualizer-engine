@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visualizer Engine · Workspace review</title>
+<link rel="stylesheet" href="studio-options.css">
+<header class="review-header">
+  <div><h1>Workspace review</h1><p>Compare the same brief, composition and delivery task. Choose a workspace and an icon independently.</p></div>
+  <a href="#icons">App icons ↓</a>
+</header>
+<main>
+  <div class="choices" aria-label="Workspace direction">
+    <button type="button" data-theme="light" aria-pressed="true">A · Light Table</button>
+    <button type="button" data-theme="signal" aria-pressed="false">B · Signal Desk</button>
+    <button type="button" data-theme="cut" aria-pressed="false">C · Cut Sheet</button>
+  </div>
+  <div class="review-controls">
+    <div class="choices" aria-label="Project state">
+      <button type="button" data-state="blank" aria-pressed="false">New project</button>
+      <button type="button" data-state="review" aria-pressed="true">Review a shot</button>
+    </div>
+    <p id="theme-note" aria-live="polite"></p>
+  </div>
+  <article id="window" aria-label="Interactive workspace prototype"></article>
+  <section id="icons" aria-labelledby="icon-title">
+    <h2 id="icon-title">App icons</h2>
+    <p>Original marks sized for the Dock, Finder and document rows. The 16-point sample is the smallest.</p>
+    <div class="icon-grid" id="icon-grid"></div>
+  </section>
+</main>
+<script type="module" src="studio-options.mjs"></script>
+</html>

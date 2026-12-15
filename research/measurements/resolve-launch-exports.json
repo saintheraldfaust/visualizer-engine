@@ -1,0 +1,63 @@
+{
+  "project": "Visualizer Engine - Research Import 2026-12-15 130253",
+  "resolve": "20.3.3.10",
+  "saved": true,
+  "results": [
+    {
+      "file": "anc-landscape.mp4",
+      "imported": true,
+      "resolution": "1920x1080",
+      "fps": 30.0,
+      "frames": "240"
+    },
+    {
+      "file": "anc-portrait.mp4",
+      "imported": true,
+      "resolution": "1080x1920",
+      "fps": 30.0,
+      "frames": "240"
+    },
+    {
+      "file": "bank-landscape.mp4",
+      "imported": true,
+      "resolution": "1920x1080",
+      "fps": 30.0,
+      "frames": "240"
+    },
+    {
+      "file": "bank-portrait.mp4",
+      "imported": true,
+      "resolution": "1080x1920",
+      "fps": 30.0,
+      "frames": "240"
+    },
+    {
+      "file": "shuffle-landscape.mp4",
+      "imported": true,
+      "resolution": "1920x1080",
+      "fps": 30.0,
+      "frames": "240"
+    },
+    {
+      "file": "shuffle-portrait.mp4",
+      "imported": true,
+      "resolution": "1080x1920",
+      "fps": 30.0,
+      "frames": "240"
+    },
+    {
+      "file": "voice-landscape.mp4",
+      "imported": true,
+      "resolution": "1920x1080",
+      "fps": 30.0,
+      "frames": "240"
+    },
+    {
+      "file": "voice-portrait.mp4",
+      "imported": true,
+      "resolution": "1080x1920",
+      "fps": 30.0,
+      "frames": "240"
+    }
+  ]
+}

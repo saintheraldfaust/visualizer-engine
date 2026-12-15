@@ -1,0 +1,50 @@
+{
+  "target": "electron",
+  "startupMs": 899.95275,
+  "documentBootMs": 891.419458,
+  "version": "Electron 43.0.0 / Chromium 150.0.7871.46",
+  "captures": [
+    {
+      "id": "1080p-p30",
+      "width": 1080,
+      "height": 1920,
+      "count": 150,
+      "wallMs": 3925.929958,
+      "captureMs": {
+        "p50": 24.12137500000017,
+        "p95": 37.46320800000012
+      },
+      "duration": "5.000000",
+      "rate": "30/1",
+      "bytes": 1781883
+    },
+    {
+      "id": "4k-l23976",
+      "width": 3840,
+      "height": 2160,
+      "count": 48,
+      "wallMs": 5678.254833,
+      "captureMs": {
+        "p50": 86.12441600000056,
+        "p95": 133.72695799999929
+      },
+      "duration": "2.002000",
+      "rate": "24000/1001",
+      "bytes": 1478729
+    }
+  ],
+  "previews": [
+    {
+      "resolution": "540×960",
+      "sample": "hidden BrowserWindow RAF, 40 sample frames",
+      "drawMs": {
+        "p50": 2.699999988079071,
+        "p95": 3.9000000059604645
+      },
+      "rafHz": 60.00600060006001
+    }
+  ],
+  "reseekPngMatch": true,
+  "displayListDigest": "000db1bd83f728078222173aab2f774084b5426c3e9b1005456ef4517c3b6ec2",
+  "peakProcessTreeRSSMiB": 2215.796875
+}

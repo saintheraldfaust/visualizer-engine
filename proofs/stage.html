@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visualizer render spike</title>
+<link rel="stylesheet" href="./src/fonts.css">
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden}main,svg,canvas{display:block;width:100%;height:100%}</style>
+</head><body><main id="stage"></main><script type="module">
+import {evaluate} from './src/scene.mjs';
+import {toSVG,paintCanvas} from './src/drawing.mjs';
+const stage = document.querySelector('#stage');
+window.renderFrame = (config) => {
+  const css = evaluate(config);
+  if (config.target === 'svg') {stage.innerHTML=toSVG(css);return css.marks.length;}
+  if (stage.firstChild?.tagName !== 'CANVAS') stage.replaceChildren(document.createElement('canvas'));
+  const canvas=stage.firstChild;
+  if(canvas.width!==config.width||canvas.height!==config.height){canvas.width=config.width;canvas.height=config.height;}
+  paintCanvas(canvas,css);
+  return css.marks.length;
+};
+window.proofReady=Promise.all([
+  ['400','Anton','A'],['700','Barlow','A'],['700','Barlow','声音振动'],
+  ['400','SpaceMono','A'],['400','Pixelify','A'],
+].map(([weight,font,char])=>document.fonts.load(`${weight} 40px ${font}`,char)));
+
+window.runProof=async (options)=>{
+  if (options.preview) {
+    const draw=[],intervals=[];
+    let previous=0;
+    for(let i=0;i<45;i++){
+      const now=await new Promise(resolve=>requestAnimationFrame(resolve));
+      const start=performance.now();
+      window.renderFrame({...options,frame:i});
+      document.querySelector('canvas')?.getContext('2d').getImageData(24,24,1,1);
+      if(i>=5){draw.push(performance.now()-start);intervals.push(now-previous);}
+      previous=now;
+    }
+    return {draw,intervals};
+  }
+  window.renderFrame(options);
+  return {encoded:document.querySelector('canvas').toDataURL('image/png').split(',')[1]};
+};
+</script></body></html>

@@ -1,0 +1,12 @@
+{
+  "timeline": "ProRes alpha over light and dark",
+  "baseClip": "alpha-check-plate.mp4",
+  "overlayClip": "shuffle-overlay-4444.mov",
+  "rate": 23.976,
+  "saved": true,
+  "renderStatus": {
+    "JobStatus": "Complete",
+    "CompletionPercentage": 100,
+    "TimeTakenToRenderInMs": 749
+  }
+}

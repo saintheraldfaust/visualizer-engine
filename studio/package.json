@@ -1,0 +1,23 @@
+{
+  "name": "visualizer-engine-studio",
+  "version": "0.1.0",
+  "description": "Herald Faust motion graphics studio",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "prepare:studio": "node scripts/prepare.mjs",
+    "build": "npm run prepare:studio && tauri build --bundles app",
+    "dev": "npm run prepare:studio && tauri dev",
+    "worker:install": "playwright-core install chromium --only-shell",
+    "test": "node --test scripts/studio.test.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-dialog": "2.9.0",
+    "playwright-core": "1.65.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "esbuild": "0.25.12"
+  }
+}

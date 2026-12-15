@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "activity": "shuffle",
+  "environment": "workshop",
+  "seed": 27,
+  "heading": {
+    "portrait": ["A FAIR", "SHUFFLE?"],
+    "landscape": ["A FAIR", "SHUFFLE", "ORDER?"]
+  },
+  "brief": {
+    "projectId": "shuffle-research",
+    "scriptSegmentId": "experimental-cluster",
+    "narration": "A uniform shuffle can put several tracks by the same artist in a row."
+  }
+}

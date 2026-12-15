@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "activity": "shuffle-comparison",
+  "environment": "arcade",
+  "seed": 731,
+  "heading": {
+    "portrait": ["RANDOM CAN", "CLUSTER"],
+    "landscape": ["RANDOM", "CAN", "CLUSTER"]
+  },
+  "brief": {
+    "projectId": "shuffle-comparison",
+    "scriptSegmentId": "playlist-order",
+    "narration": "Show the same 36 tracks in their starting order, one uniform shuffle, and a constrained order that reduces adjacent tracks from the same artist."
+  },
+  "aspect": "9:16",
+  "durationSeconds": 22,
+  "fps": {"numerator": 60, "denominator": 1},
+  "resolution": 2160
+}

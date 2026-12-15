@@ -1,0 +1,44 @@
+import {evaluate, studies} from '../../proofs/src/scene.mjs';
+import {evaluateProgram} from './program';
+import type {FrameRequest} from './contract';
+import {paintCanvas} from '../../proofs/src/drawing.mjs';
+import {comparisonDuration, evaluateComparison} from './shuffle-comparison.mjs';
+import {acousticDuration, evaluateAcousticTerminal} from './acoustic-terminal.mjs';
+import {renderLayers} from './layer-render.mjs';
+
+const canvas = document.querySelector('canvas');
+window.prepareStage = Promise.all([
+  document.fonts.load('400 40px Anton','₦A'),
+  document.fonts.load('700 40px Barlow','A₦声音振动'),
+  document.fonts.load('400 40px SpaceMono','A'),
+  document.fonts.load('400 40px Pixelify','MSG'),
+]);
+window.renderStudioFrame = ({scene, width, height, frame, fps, preview, alpha, inspect}: FrameRequest) => {
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  const durationByActivity = {
+    custom:8, 'shuffle-comparison':comparisonDuration, 'anc-explainer':acousticDuration,
+  };
+  const sourceDuration = durationByActivity[scene.activity] ?? studies[scene.activity].duration;
+  const sourceTime = frame * fps.denominator / fps.numerator * sourceDuration / scene.durationSeconds;
+  // A 1 µs quantization avoids relinking presentation time to a display clock.
+  const config = {
+    study: scene.activity, alpha, text:scene.lastWord, family: scene.environment, seed: scene.seed, heading: scene.heading,
+    revision: scene.activity==='bank' && scene.environment!=='transfer-relay'?2:undefined,
+    variant: scene.environment === 'systems-light' ? 'light' : 'dark', mismatch: scene.mismatch ?? 135,
+    frame: Math.round(sourceTime * 1e6), numerator: 1e6, denominator: 1, width, height,
+  };
+  const render = {
+    'shuffle-comparison':()=>evaluateComparison(width,height,sourceTime,scene.seed,scene.heading),
+    'anc-explainer':()=>evaluateAcousticTerminal(width,height,sourceTime,scene.mismatch,scene.acoustic),
+    custom:()=>evaluateProgram(scene.program,scene.environment,width,height,sourceTime/8),
+  };
+  const original=render[scene.activity]?.()??evaluate(config);
+  const position=frame*fps.denominator/fps.numerator/scene.durationSeconds;
+  const result=renderLayers(original,canvas.getContext('2d',{alpha:true,colorSpace:'srgb'}),scene.layerEdits,scene.aspect,position,frame,inspect);
+  paintCanvas(canvas,result.drawing);
+  const image=canvas.toDataURL(preview ? 'image/jpeg' : 'image/png', .88).split(',')[1];
+  return inspect?{image,parts:result.parts}:image;
+};

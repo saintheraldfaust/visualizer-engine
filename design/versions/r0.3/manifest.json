@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "revision": "r0.3",
+  "date": "2026-12-15",
+  "files": [
+    {
+      "file": "anti-ai-art-direction.md",
+      "sha256": "48f1859f49707913ea59caa64cba3337d4b9aea0641da6cde1ed85492e9c9bf4"
+    },
+    {
+      "file": "decision-registry.json",
+      "sha256": "688ea8dec9aa6e2b982ac9c706bcfad59e6e7c91a3240fafb39e74cb7e840199"
+    },
+    {
+      "file": "environment-catalog.md",
+      "sha256": "c4c139fdb79426b275e9ceb95584382d6a950cb6be808414747ad3a01603729c"
+    },
+    {
+      "file": "methodology.md",
+      "sha256": "f045e32120ada1a3e8216eee346e85a5d3a99c4586f6fe83ae890e755b1b5053"
+    },
+    {
+      "file": "motion-grammar.md",
+      "sha256": "c66f4b9ff660420b5c83e82853f6aee77c047db190578fbd6f273a800a44bd5e"
+    },
+    {
+      "file": "owner-decisions.md",
+      "sha256": "7d2dd37ea701cad1bdc933a3a8825b20e247366ee4fab1dafe2b01d9605c7f49"
+    },
+    {
+      "file": "typography-and-color.md",
+      "sha256": "47c0266fefb37f07d0b4ebf0044e90c558a8b49fbbb785a1e6fe4419d54e3a24"
+    },
+    {
+      "file": "visual-constitution.md",
+      "sha256": "7d49baf069bb5a9cfe43554a611a2f40ffd460f44efe5b409a3bfada00e13a68"
+    }
+  ]
+}

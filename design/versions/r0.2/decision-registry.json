@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "revision": "r0.2",
+  "date": "2026-12-15",
+  "source": "Visualizer_Engine_Master_Meta_Prompt.md and initial owner request",
+  "confirmed": [
+    "four-launch-briefs",
+    "skip-camera-selfie-brief",
+    "independent-output-profiles",
+    "content-engine-handoff",
+    "resolve-delivery",
+    "prototype-before-implementation"
+  ],
+  "preferences": {
+    "host": "Rust and Tauri, contingent on prototypes"
+  },
+  "proposed": {
+    "A1": [
+      "a",
+      "b",
+      "c"
+    ],
+    "A2": [
+      "b"
+    ],
+    "A3": [
+      "a"
+    ],
+    "A4": [
+      "a"
+    ],
+    "B1": [
+      "a"
+    ],
+    "B2": [
+      "a"
+    ],
+    "B3": [
+      "a",
+      "b",
+      "c"
+    ],
+    "C1": [
+      "a"
+    ],
+    "C2": [
+      "a"
+    ],
+    "C3": [
+      "a",
+      "b"
+    ],
+    "C4": [
+      "a",
+      "b"
+    ],
+    "A5": [
+      "a"
+    ]
+  },
+  "responses": {
+    "A1": {
+      "choices": [
+        "a",
+        "b",
+        "c"
+      ],
+      "status": "confirmed",
+      "date": "2026-12-15",
+      "source": "owner response to visual direction questionnaire"
+    },
+    "A3+A4": {
+      "status": "open",
+      "process": "Owner wants to choose retro and character treatment separately in the gallery."
+    },
+    "B1": {
+      "status": "confirmed",
+      "description": "Measured glide, crisp arrivals and stable holds",
+      "date": "2026-12-15",
+      "source": "owner response to motion and architecture questionnaire"
+    },
+    "C1": {
+      "status": "confirmed",
+      "description": "Tauri with a pinned Chromium worker",
+      "date": "2026-12-15",
+      "source": "owner response to motion and architecture questionnaire"
+    },
+    "C3": {
+      "status": "confirmed",
+      "description": "Offline package import plus an opt-in Codex adapter",
+      "date": "2026-12-15",
+      "source": "owner response to motion and architecture questionnaire"
+    },
+    "D1": {
+      "status": "confirmed",
+      "description": "Arcade shuffle \u2014 keep tactile tiles and quiet result hold",
+      "date": "2026-12-15",
+      "source": "owner response to launch study questionnaire"
+    },
+    "D2": {
+      "status": "confirmed",
+      "description": "One primary change per beat, followed by a stable result frame",
+      "date": "2026-12-15",
+      "source": "owner response to launch study questionnaire"
+    }
+  },
+  "states": {
+    "A": "partially confirmed",
+    "B": "partially confirmed",
+    "C": "partially confirmed",
+    "D": "initial exemplars and rule confirmed"
+  }
+}

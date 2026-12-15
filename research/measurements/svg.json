@@ -1,0 +1,50 @@
+{
+  "target": "svg",
+  "startupMs": 1167.975,
+  "documentBootMs": 106.53029100000003,
+  "version": "158.0.8127.108",
+  "captures": [
+    {
+      "id": "1080p-p30",
+      "width": 1080,
+      "height": 1920,
+      "count": 150,
+      "wallMs": 18258.196208,
+      "captureMs": {
+        "p50": 96.56158400000004,
+        "p95": 258.50275000000147
+      },
+      "duration": "5.000000",
+      "rate": "30/1",
+      "bytes": 1753337
+    },
+    {
+      "id": "4k-l23976",
+      "width": 3840,
+      "height": 2160,
+      "count": 48,
+      "wallMs": 10638.337417000002,
+      "captureMs": {
+        "p50": 198.0789169999989,
+        "p95": 230.99045800000022
+      },
+      "duration": "2.002000",
+      "rate": "24000/1001",
+      "bytes": 1447329
+    }
+  ],
+  "previews": [
+    {
+      "resolution": "540×960",
+      "sample": "visible tab RAF, 40 sample frames",
+      "drawMs": {
+        "p50": 3.7000000178813934,
+        "p95": 6.5
+      },
+      "rafHz": 57.15102157451065
+    }
+  ],
+  "reseekPngMatch": true,
+  "displayListDigest": "000db1bd83f728078222173aab2f774084b5426c3e9b1005456ef4517c3b6ec2",
+  "peakProcessTreeRSSMiB": 2233.375
+}

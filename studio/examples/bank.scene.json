@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "activity": "bank",
+  "environment": "transfer-relay",
+  "seed": 27,
+  "mismatch": 135,
+  "heading": {
+    "portrait": [
+      "DOES THIS LOOK",
+      "RANDOM?"
+    ],
+    "landscape": [
+      "DOES THIS",
+      "LOOK",
+      "RANDOM?"
+    ]
+  },
+  "brief": {
+    "projectId": "transfer-research",
+    "scriptSegmentId": "post-and-settle",
+    "narration": "A transfer instruction and the bank settlement are different events."
+  },
+  "durationSeconds": 8,
+  "aspect": "9:16",
+  "fps": {
+    "numerator": 30,
+    "denominator": 1
+  }
+}

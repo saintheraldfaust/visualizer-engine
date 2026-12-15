@@ -1,0 +1,40 @@
+{
+  "target": "native",
+  "startupMs": 0.0049579999999878055,
+  "documentBootMs": null,
+  "version": "@resvg/resvg-js 2.6.2",
+  "captures": [
+    {
+      "id": "1080p-p30",
+      "width": 1080,
+      "height": 1920,
+      "count": 150,
+      "wallMs": 9909.465625,
+      "captureMs": {
+        "p50": 60.35016699999869,
+        "p95": 64.19462500000009
+      },
+      "duration": "5.000000",
+      "rate": "30/1",
+      "bytes": 1730453
+    },
+    {
+      "id": "4k-l23976",
+      "width": 3840,
+      "height": 2160,
+      "count": 48,
+      "wallMs": 10962.561624999998,
+      "captureMs": {
+        "p50": 179.40770799999882,
+        "p95": 217.69104100000004
+      },
+      "duration": "2.002000",
+      "rate": "24000/1001",
+      "bytes": 1408528
+    }
+  ],
+  "previews": [],
+  "reseekPngMatch": true,
+  "displayListDigest": "000db1bd83f728078222173aab2f774084b5426c3e9b1005456ef4517c3b6ec2",
+  "peakProcessTreeRSSMiB": 1894.921875
+}

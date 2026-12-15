@@ -1,0 +1,26 @@
+{
+  "canvas-portrait.png": {
+    "meanAbsoluteDifferencePerChannelOf255": 0.0,
+    "pixelShareAnyChannelOver8": 0.0
+  },
+  "electron-portrait.png": {
+    "meanAbsoluteDifferencePerChannelOf255": 0.00020013503086419753,
+    "pixelShareAnyChannelOver8": 6.26929012345679e-06
+  },
+  "motion-portrait.png": {
+    "meanAbsoluteDifferencePerChannelOf255": 0.0,
+    "pixelShareAnyChannelOver8": 0.0
+  },
+  "native-portrait.png": {
+    "meanAbsoluteDifferencePerChannelOf255": 0.5277539866255144,
+    "pixelShareAnyChannelOver8": 0.014851948302469135
+  },
+  "svg-portrait.png": {
+    "meanAbsoluteDifferencePerChannelOf255": 0.012649980709876543,
+    "pixelShareAnyChannelOver8": 0.0005550733024691358
+  },
+  "webkit-portrait.png": {
+    "meanAbsoluteDifferencePerChannelOf255": 0.5989221643518519,
+    "pixelShareAnyChannelOver8": 0.012615740740740742
+  }
+}

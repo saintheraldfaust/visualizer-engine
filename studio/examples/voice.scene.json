@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "activity": "voice",
+  "environment": "workshop",
+  "seed": 27,
+  "mismatch": 135,
+  "heading": {
+    "portrait": [
+      "DOES THIS LOOK",
+      "RANDOM?"
+    ],
+    "landscape": [
+      "DOES THIS",
+      "LOOK",
+      "RANDOM?"
+    ]
+  },
+  "brief": {
+    "projectId": "voice-research",
+    "scriptSegmentId": "two-pathways",
+    "narration": "While speaking, sound reaches your ears through air and vibrations also travel through bone and tissue."
+  },
+  "durationSeconds": 8,
+  "aspect": "9:16",
+  "fps": {
+    "numerator": 30,
+    "denominator": 1
+  }
+}

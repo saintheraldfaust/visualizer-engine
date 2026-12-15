@@ -1,0 +1,16 @@
+.DS_Store
+node_modules/
+proofs/.cache/
+studio/dist/
+studio/src-tauri/resources/
+studio/src-tauri/target/
+
+studio/src-tauri/gen/
+
+# Owner-supplied references and brief
+/*.jpeg
+/Visualizer_Engine_Master_Meta_Prompt.md
+
+# Generated media and local evidence
+proofs/output/
+studio/evidence/

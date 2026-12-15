@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "activity": "anc",
+  "environment": "terminal",
+  "seed": 27,
+  "mismatch": 135,
+  "heading": {
+    "portrait": [
+      "DOES THIS LOOK",
+      "RANDOM?"
+    ],
+    "landscape": [
+      "DOES THIS",
+      "LOOK",
+      "RANDOM?"
+    ]
+  },
+  "brief": {
+    "projectId": "anc-research",
+    "scriptSegmentId": "destructive-interference",
+    "narration": "Equal-amplitude waves at the same frequency can cancel at a point when their phases differ by 180 degrees."
+  },
+  "durationSeconds": 8,
+  "aspect": "9:16",
+  "fps": {
+    "numerator": 30,
+    "denominator": 1
+  }
+}

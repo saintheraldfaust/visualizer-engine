@@ -1,0 +1,234 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "directingNote": {
+      "type": "string"
+    },
+    "portraitHeading": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "landscapeHeading": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "program": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "portrait": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "rectangle",
+                      "dot",
+                      "type",
+                      "line"
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "ink",
+                      "surface",
+                      "accent",
+                      "signal"
+                    ]
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "width": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "height": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "size": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "enter": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "settle": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "motion": {
+                    "type": "string",
+                    "enum": [
+                      "cut",
+                      "slide",
+                      "snap"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "role",
+                  "x",
+                  "y",
+                  "width",
+                  "height",
+                  "size",
+                  "enter",
+                  "settle",
+                  "text",
+                  "motion"
+                ]
+              }
+            },
+            "landscape": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "rectangle",
+                      "dot",
+                      "type",
+                      "line"
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "ink",
+                      "surface",
+                      "accent",
+                      "signal"
+                    ]
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "width": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "height": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "size": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "enter": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "settle": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "motion": {
+                    "type": "string",
+                    "enum": [
+                      "cut",
+                      "slide",
+                      "snap"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "role",
+                  "x",
+                  "y",
+                  "width",
+                  "height",
+                  "size",
+                  "enter",
+                  "settle",
+                  "text",
+                  "motion"
+                ]
+              }
+            }
+          },
+          "required": [
+            "title",
+            "portrait",
+            "landscape"
+          ]
+        }
+      ]
+    }
+  },
+  "required": [
+    "seed",
+    "directingNote",
+    "portraitHeading",
+    "landscapeHeading",
+    "program"
+  ]
+}

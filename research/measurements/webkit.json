@@ -1,0 +1,40 @@
+{
+  "target": "webkit",
+  "startupMs": 772.5870830000001,
+  "documentBootMs": 764.8386250000001,
+  "version": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "captures": [
+    {
+      "id": "1080p-p30",
+      "width": 1080,
+      "height": 1920,
+      "count": 150,
+      "wallMs": 6136.831958000001,
+      "captureMs": {
+        "p50": 37.02995800000008,
+        "p95": 50.067290999999386
+      },
+      "duration": "5.000000",
+      "rate": "30/1",
+      "bytes": 1679919
+    },
+    {
+      "id": "4k-l23976",
+      "width": 3840,
+      "height": 2160,
+      "count": 48,
+      "wallMs": 8047.226125000001,
+      "captureMs": {
+        "p50": 133.9292089999999,
+        "p95": 199.32724999999846
+      },
+      "duration": "2.002000",
+      "rate": "24000/1001",
+      "bytes": 1340504
+    }
+  ],
+  "previews": [],
+  "reseekPngMatch": true,
+  "displayListDigest": "000db1bd83f728078222173aab2f774084b5426c3e9b1005456ef4517c3b6ec2",
+  "peakProcessTreeRSSMiB": 1677.609375
+}

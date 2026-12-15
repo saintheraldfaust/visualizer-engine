@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "revision": "r0.2",
+  "date": "2026-12-15",
+  "files": [
+    {
+      "file": "decision-registry.json",
+      "sha256": "7b1e53cc9f75067369ca499ba62ef68bb29ee33caa399c80335d7f399aa32fbf"
+    },
+    {
+      "file": "environment-catalog.md",
+      "sha256": "3a4fe2011bd2be248b2905627a5cf90830979793b28e0e02aa2eb97090c566f1"
+    },
+    {
+      "file": "methodology.md",
+      "sha256": "f045e32120ada1a3e8216eee346e85a5d3a99c4586f6fe83ae890e755b1b5053"
+    },
+    {
+      "file": "motion-grammar.md",
+      "sha256": "c66f4b9ff660420b5c83e82853f6aee77c047db190578fbd6f273a800a44bd5e"
+    },
+    {
+      "file": "owner-decisions.md",
+      "sha256": "9e2507c00b328216ec5f087396b109f8a0b15be0e66cdfa450316b557cea578e"
+    },
+    {
+      "file": "typography-and-color.md",
+      "sha256": "d1681d1715715c37008cd76e855ab411df76fa99bb0622b17bee1d98355da33f"
+    },
+    {
+      "file": "visual-constitution.md",
+      "sha256": "80a4161b3a095e21ace1626006a09c69bee1634c146454417c76186311bc5471"
+    }
+  ]
+}

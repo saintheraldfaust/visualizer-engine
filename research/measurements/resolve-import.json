@@ -1,0 +1,91 @@
+{
+  "version": "20.3.3.10",
+  "project": "Visualizer Engine - Research Import 2026-12-15 130253",
+  "saved": true,
+  "items": [
+    {
+      "file": "shuffle-1080x1920.mp4",
+      "imported": true,
+      "properties": {
+        "Type": "Video",
+        "Resolution": "1080x1920",
+        "FPS": 30.0,
+        "Frames": "240",
+        "Duration": "00:00:08:00",
+        "Video Codec": "H.264 High L4.0",
+        "Alpha mode": "None",
+        "Data Level": "Auto"
+      }
+    },
+    {
+      "file": "shuffle-1920x1080-hq.mov",
+      "imported": true,
+      "properties": {
+        "Type": "Video",
+        "Resolution": "1920x1080",
+        "FPS": 30.0,
+        "Frames": "240",
+        "Duration": "00:00:08:00",
+        "Video Codec": "Apple ProRes 422 HQ",
+        "Alpha mode": "None",
+        "Data Level": "Auto"
+      }
+    },
+    {
+      "file": "shuffle-overlay-4444.mov",
+      "imported": true,
+      "properties": {
+        "Type": "Video",
+        "Resolution": "1920x1080",
+        "FPS": 23.976,
+        "Frames": "47",
+        "Duration": "00:00:01:23",
+        "Video Codec": "Apple ProRes 4444",
+        "Alpha mode": "Straight",
+        "Data Level": "Auto"
+      }
+    },
+    {
+      "file": "shuffle-overlay.png",
+      "imported": true,
+      "properties": {
+        "Type": "Still",
+        "Resolution": "1920x1080",
+        "FPS": 24.0,
+        "Frames": "1",
+        "Duration": "00:00:00:01",
+        "Video Codec": "PNG",
+        "Alpha mode": "Straight",
+        "Data Level": "Auto"
+      }
+    },
+    {
+      "file": "canvas-4k-l23976.mp4",
+      "imported": true,
+      "properties": {
+        "Type": "Video",
+        "Resolution": "3840x2160",
+        "FPS": 23.976,
+        "Frames": "48",
+        "Duration": "00:00:02:00",
+        "Video Codec": "H.264 High L5.1",
+        "Alpha mode": "None",
+        "Data Level": "Auto"
+      }
+    },
+    {
+      "file": "overlay_%04d.png",
+      "imported": true,
+      "properties": {
+        "Type": "Video",
+        "Resolution": "1920x1080",
+        "FPS": 24.0,
+        "Frames": "4",
+        "Duration": "00:00:00:04",
+        "Video Codec": "PNG",
+        "Alpha mode": "Straight",
+        "Data Level": "Auto"
+      }
+    }
+  ]
+}

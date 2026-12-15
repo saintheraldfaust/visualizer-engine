@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "projectId": "idiot-shuffle-01",
+  "scriptSegmentId": "beat-04",
+  "pillar": "an-idiot-explains",
+  "narration": "A random shuffle can put several tracks by the same artist next to each other.",
+  "purpose": "Separate uniform permutation from a deliberately spaced order",
+  "durationSeconds": 8,
+  "output": {
+    "aspect": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": {"numerator": 30, "denominator": 1}
+  }
+}

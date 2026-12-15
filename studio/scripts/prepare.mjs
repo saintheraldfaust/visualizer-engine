@@ -1,0 +1,35 @@
+import {cp, mkdir, readFile, writeFile} from 'node:fs/promises';
+import {build} from 'esbuild';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const dir = fileURLToPath(new URL('../', import.meta.url));
+const root = resolve(dir,'..');
+const resources = resolve(dir, 'src-tauri/resources');
+const runtime = resolve(resources,'runtime');
+const creative = resolve(resources,'creative');
+const dist = resolve(dir,'dist');
+for (const path of [runtime, creative, dist]) await mkdir(path,{recursive:true});
+for (const source of ['index.html','studio.css']) await cp(resolve(dir,'src',source),resolve(dist,source));
+await build({entryPoints:[resolve(dir,'src/studio.mjs')],bundle:true,format:'esm',outfile:resolve(dist,'studio.js'),logLevel:'warning'});
+const browser = await build({entryPoints:[resolve(dir,'worker/stage.ts')],bundle:true,format:'esm',write:false,logLevel:'warning'});
+let fonts = await readFile(resolve(root,'proofs/src/fonts.css'),'utf8');
+for (const match of fonts.matchAll(/url\(\.\.\/fonts\/([^)]*)\)/g)) {
+  const font=await readFile(resolve(root,'proofs/fonts',match[1]));
+  fonts=fonts.replace(match[0],`url(data:font/ttf;base64,${font.toString('base64')})`);
+}
+await writeFile(resolve(runtime,'stage.html'),`<!doctype html><html><meta charset="utf-8"><title>Visualizer composition worker</title><style>${fonts}</style><canvas></canvas><script type="module">${browser.outputFiles[0].text}</script></html>`);
+await cp(resolve(dir,'worker/editorial.mjs'),resolve(runtime,'editorial.mjs'));
+await cp(resolve(dir,'node_modules/playwright-core'),resolve(runtime,'node_modules/playwright-core'),{recursive:true});
+await cp(resolve(root,'proofs/fonts'),resolve(runtime,'fonts'),{recursive:true});
+const docs=['visual-constitution.md','motion-grammar.md','typography-and-color.md','environment-catalog.md','owner-decisions.md','anti-ai-art-direction.md'];
+for (const doc of docs) {
+  await cp(resolve(root,'design',doc),resolve(creative,doc));
+}
+for(const version of ['r0.1','r0.2']){
+  const prior=resolve(creative,'previous',version);
+  await mkdir(prior,{recursive:true});
+  for(const doc of docs.slice(0,-1)){
+    await cp(resolve(root,'design/versions',version,doc),resolve(prior,doc));
+  }
+}
