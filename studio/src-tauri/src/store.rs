@@ -230,6 +230,12 @@ pub fn requested_duration(text: &str) -> Option<f64> {
                     || matches!(
                         *w,
                         "explain"
+                            | "show"
+                            | "animate"
+                            | "visualize"
+                            | "demonstrate"
+                            | "compare"
+                            | "illustrate"
                             | "summarize"
                             | "introduce"
                             | "make"
@@ -243,7 +249,8 @@ pub fn requested_duration(text: &str) -> Option<f64> {
                     before.last(),
                     Some(&"duration" | &"runtime" | &"last" | &"lasting")
                 )
-                || (matches!(before.last(), Some(&"in" | &"for" | &"to")) && (request || i == 1))
+                || (matches!(before.last(), Some(&"in" | &"for" | &"to" | &"over"))
+                    && (request || i == 1))
                 || (request && words.get(next) == Some(&"long"))
                 || (i == 0 && next == words.len())
             {
@@ -687,6 +694,12 @@ mod example_tests {
     #[test]
     fn request_length_can_follow_the_subject() {
         for (prompt, seconds) in [
+            (
+                "Show a seed sprouting into a sunflower in 12 seconds. Show roots too.",
+                12.,
+            ),
+            ("Animate a clock over 9 seconds", 9.),
+            ("Compare two routes in 20s", 20.),
             ("Explain compounding in 30s.", 30.),
             ("Make a video about rivers in one minute!", 60.),
             ("A 12.5-second clip", 12.5),
