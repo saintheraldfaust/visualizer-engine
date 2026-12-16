@@ -807,3 +807,15 @@ test('simulations share geometry across formats, isolate scripts and replay seek
     assert.ok((await frame(source)).ok);
   }finally{worker.stdin.end();await closed;}
 });
+
+test('proof schedule covers endpoints, transition poses and every presenter cutaway',async()=>{
+  const {proofFrames}=await import('../worker/proof.mjs');
+  const cuts=[0,1,2,3].map(i=>({id:'graphic-cue-'+i,enter:i/4,exit:i/4+.125}));
+  const spec={durationSeconds:8,fps:{numerator:30,denominator:1},program:{portrait:cuts}};
+  const samples=proofFrames(spec,[.65,.70,.75,.80,.85,.90]);
+  assert.deepEqual(samples,[0,15,75,135,156,168,180,192,195,204,216,239]);
+  const other=proofFrames({...spec,fps:{numerator:24000,denominator:1001}},[.5,.5,1,0]);
+  assert.equal(other.length,12);
+  assert.equal(other.at(-1),190);
+  assert.deepEqual(other,[...new Set(other)].sort((a,b)=>a-b));
+});

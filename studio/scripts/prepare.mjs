@@ -21,6 +21,7 @@ for (const match of fonts.matchAll(/url\(\.\.\/fonts\/([^)]*)\)/g)) {
   fonts=fonts.replace(match[0],`url(data:font/ttf;base64,${font.toString('base64')})`);
 }
 await writeFile(resolve(runtime,'stage.html'),`<!doctype html><html><meta charset="utf-8"><title>Visualizer composition worker</title><style>${fonts}</style><canvas></canvas><script type="module">${browser.outputFiles[0].text}</script></html>`);
+await cp(resolve(dir,'worker/proof.mjs'),resolve(runtime,'proof.mjs'));
 await cp(resolve(dir,'worker/editorial.mjs'),resolve(runtime,'editorial.mjs'));
 await cp(resolve(dir,'node_modules/playwright-core'),resolve(runtime,'node_modules/playwright-core'),{recursive:true});
 await cp(resolve(root,'proofs/fonts'),resolve(runtime,'fonts'),{recursive:true});

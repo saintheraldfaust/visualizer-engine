@@ -1,3 +1,4 @@
+import {proofFrames} from './proof.mjs';
 import {chromium} from 'playwright-core';
 import {access,readFile,rename,unlink,writeFile} from 'node:fs/promises';
 import {execFileSync,spawn} from 'node:child_process';
@@ -114,43 +115,40 @@ async function renderExport(request) {
   }
 }
 
-async function proof(scene){
+async function proof(scene,checkpoints){
   const {page,browser}=await openStage();
   try{
-    const marks=scene.program.portrait;
-    const shots=marks.filter(m=>m.kind==='simulation'||m.id.startsWith('graphic-cue-'));
-    const times=new Set([.04,.35,.68,.95]);
-    for(const m of shots)times.add((m.enter+(m.exit??1))/2);
-    // Show each cutaway even if fixed sample times land on presenter shots.
-    const cuts=shots.filter(m=>m.id.startsWith('graphic-cue-'));
-    const selected=cuts.length ? new Set([.04,.95,...cuts.map(m=>(m.enter+m.exit)/2)]) : times;
-    const samples=[...times].sort((a,b)=>a-b);
+    const samples=proofFrames(scene,checkpoints);
     const frames=[];
     for(const aspect of ['9:16','16:9']){
-      for(const time of samples){
-        const frame=Math.floor(time*scene.durationSeconds*scene.fps.numerator/scene.fps.denominator);
+      for(const frame of samples){
         const image=await draw(page,{scene:{...scene,aspect},frame,preview:true});
-        if(selected.has(time)&&(selected.size<=6||[.04,.35,.68,.95].includes(time)))frames.push(image);
+        frames.push({image,time:(frame*scene.fps.denominator/scene.fps.numerator).toFixed(2)});
       }
     }
+    // Pair each portrait with the same landscape pose. Crop the stationary
+    // housing in the wide view and preserve its actual caption strip.
     const sheet=await page.evaluate(async images=>{
       const canvas=document.createElement('canvas'),n=images.length/2;
-      canvas.width=n*480;canvas.height=810;
+      canvas.width=3*754;canvas.height=Math.ceil(n/3)*433;
       const ctx=canvas.getContext('2d');
-      ctx.fillStyle='#252233';ctx.fillRect(0,0,canvas.width,canvas.height);
-      for(const [i,data] of images.entries()){
+      ctx.fillStyle='#24232b';ctx.fillRect(0,0,canvas.width,canvas.height);
+      for(const [i,{image:data,time}] of images.entries()){
         const image=new Image();image.src='data:image/jpeg;base64,'+data;await image.decode();
-        if(i<n)ctx.drawImage(image,i*480+90,0,300,533);
-        else ctx.drawImage(image,(i-n)*480,540,480,270);
+        const x=i%n%3*754,y=Math.floor((i%n)/3)*433;
+        if(i<n){
+          ctx.drawImage(image,x,y,236,420);
+          ctx.fillStyle='#ffffff';ctx.font='bold 20px monospace';
+          ctx.fillText(time+' s',x+248,y+37);
+        }else ctx.drawImage(image,50,30,750,414,x+244,y+62,500,276);
       }
-      return canvas.toDataURL('image/jpeg',.94).split(',')[1];
+      return canvas.toDataURL('image/jpeg',.95).split(',')[1];
     },frames);
     await writeFile('proof.jpg',Buffer.from(sheet,'base64'));
   }finally{await browser.close()}
 }
-
 if(process.argv[2]==='proof'){
-  try{await proof(JSON.parse(await readFile('proof-scene.json','utf8')))}
+  try{await proof(JSON.parse(await readFile('proof-scene.json','utf8')),JSON.parse(process.argv[3]??'[]'))}
   catch(error){await writeFile('proof-error.txt',error.message.slice(0,600));process.exitCode=1}
 }else if(process.argv[2]==='export'){
   let data='';
