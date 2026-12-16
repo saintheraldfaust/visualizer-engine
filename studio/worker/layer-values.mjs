@@ -11,7 +11,7 @@ export function layerValue(edit,time) {
   const {at,...held}=before;
   const value={...base,...held};
   if(after){
-    const blend=(time-at)/(after.at-at);
+    const blend=Math.max(0,Math.min(1,(time-at)/(after.at-at)));
     for(const field of animated){
       if(after[field]===undefined)continue;
       const from=value[field]??transformDefaults[field];

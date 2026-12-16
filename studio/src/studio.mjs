@@ -1,11 +1,16 @@
+import {workspace,panel} from './workspace.mjs';
 import {Channel,invoke} from '@tauri-apps/api/core';
 import {open as choose,save as chooseSave} from '@tauri-apps/plugin-dialog';
-import {acousticDuration,acousticEndingStart,acousticEndingText,acousticState} from '../worker/acoustic-terminal.mjs';
+import {acousticDuration,acousticEndingStart} from '../worker/acoustic-terminal.mjs';
+import {createLayerEditor} from './layers.mjs';
+import {referencePicker} from './references.mjs';
 
 const $ = id => document.getElementById(id);
 const status = (text, bad=false) => {$('status').textContent=text;$('status').classList.toggle('error',bad);};
 const error = message => status(String(message),true);
 const clone = value => structuredClone(value);
+const generateReferences=referencePicker($('generate-references'),$('generate-dialog'));
+const revisionReferences=referencePicker($('revision-references'),$('commission-dialog'));
 let activeExport, generationSource, generating=false;
 let snapshot, draft, priorProposal, frame=0, playing=false, animation, inFlight=false, queued=false, dirty=false, epoch=0;
 const rate = () => draft.fps.numerator/draft.fps.denominator;
@@ -51,12 +56,10 @@ function studyControls(){
   $('phase-label').textContent=acoustic?'Target phase · degrees':'Mismatch · degrees';
   $('phase').value=draft.mismatch??135;
   $('acoustic-fields').hidden=!acoustic;
-  $('ending-fields').hidden=$('edit-ending').hidden=!acoustic;
   if(acoustic){
     $('acoustic-frequency').value=draft.acoustic?.frequency??2;
     $('noise-gain').value=draft.acoustic?.noiseGain??1;
     $('anti-noise-gain').value=draft.acoustic?.antiNoiseGain??1;
-    refreshEndingText();
   }
   $('beats').replaceChildren(...subject.beats.map(([name,value],index)=>{
     const button=document.createElement('button');
@@ -65,36 +68,47 @@ function studyControls(){
     const tick=document.createElement('time');
     tick.textContent=cueTime.toFixed(1);
     button.append(tick,document.createTextNode(name));
+    button.title=name+' · '+cueTime.toFixed(2)+' s';
+    button.dataset.frame=Math.ceil(cueTime*rate());
     button.style.flexGrow=(subject.beats[index+1]?.[1]??sourceDuration)-value;
     button.onclick=()=>seek(Math.ceil(cueTime*rate()));
     return button;
   }));
 }
 const stage = $('picture');
-
-function refreshEndingText(){
-  const ending=draft.acoustic?.ending;
-  const state=acousticState(acousticEndingStart,draft.mismatch,draft.acoustic);
-  const text=acousticEndingText(state,ending);
-  $('ending-world').value=text.world;
-  $('ending-listener').value=text.listener;
-  $('reset-ending').disabled=!ending;
+const layerEditor=createLayerEditor({
+  getScene:()=>draft,getFrame:()=>frame,getRate:rate,pause,seek,changed,
+});
+workspace(layerEditor);
+const undo=[],redo=[];
+let checkpoint;
+function historyButtons(){
+  $('undo').disabled=!undo.length;
+  $('redo').disabled=!redo.length;
 }
-
-function endingFrame(){
-  return Math.min(maxFrame(),Math.ceil(acousticEndingStart*draft.durationSeconds/acousticDuration*rate()));
-}
-
-function previewEndingChange(){
+function restore(from,to){
+  if(!from.length)return;
   pause();
-  frame=Math.max(frame,endingFrame());
-  changed();
+  to.push(clone(draft));
+  draft=from.pop();
+  checkpoint=clone(draft);
+  historyButtons();
+  layerEditor.pending();
+  populate(false);
+  changed(false);
 }
+$('undo').onclick=()=>restore(undo,redo);
+$('redo').onclick=()=>restore(redo,undo);
+
 
 function transport(){
+  const beats=Array.from($('beats').children);
+  const active=beats.findLast(button=>Number(button.dataset.frame)<=frame);
+  for(const button of beats)button.setAttribute('aria-current',button===active);
   $('seek').max=maxFrame();
   $('seek').value=frame;
   $('position').value=`${time(frame)} / ${draft.durationSeconds.toFixed(2)} s`;
+  layerEditor.drawOutline();
 }
 function refreshProfile(){
   $('stage').dataset.aspect=profile();
@@ -102,7 +116,18 @@ function refreshProfile(){
   $('landscape').setAttribute('aria-pressed',draft.aspect==='16:9');
   $('heading').value=draft.heading[profile()].join('\n');
 }
-function populate(){
+function populate(reset=true){
+  if(reset){
+    document.body.classList.remove("minimal");
+    checkpoint=clone(draft);
+    undo.length=redo.length=0;
+    historyButtons();
+    layerEditor.close();
+    panel(draft.activity==='brief');
+    $('fit').click();
+    $('stage').dataset.hand='false';
+    document.querySelector('[data-tool=move]').click();
+  }
   studyControls();
   $('environment').value=draft.environment;
   $('duration').value=draft.durationSeconds;
@@ -123,8 +148,9 @@ function updateStage() {
   $('stage-start').hidden=!isBrief;
   $('stage').dataset.empty=String(isBrief);
   $('header-context').textContent=isBrief?'Brief':'Composition';
-  $('timeline').hidden=isBrief;
+  for(const id of ['timeline','tools','tabs','show-script','toggle-layers'])$(id).hidden=isBrief;
   if(isBrief){
+    if(layerEditor.isOpen())layerEditor.close(true);
     stage.removeAttribute('src');
     $('stage-message').hidden=true;
     $('start-title').textContent=hasNarration?'Your script is saved':'Start with a script';
@@ -142,10 +168,6 @@ function clearProposal(){
   $('proposal-bar').hidden=true;
   $('proposal').textContent='';
 }
-function toggleSettings(open){
-  $('inspector').hidden=!open;
-  $('toggle-settings').setAttribute('aria-expanded',open);
-}
 function mark(isDirty=true){
   dirty=isDirty;
   $('revision').textContent=dirty?'Unsaved changes':'';
@@ -159,12 +181,14 @@ async function show(){
   if(!draft||draft.activity==='brief')return;
   if(inFlight){queued=true;return;}
   inFlight=true;
-  const requestEpoch=epoch;
+  const requestEpoch=epoch, requestedFrame=frame;
+  const inspect=layerEditor.isOpen()&&!playing;
   try {
-    const result=await invoke('render_preview',{scene:clone(draft),frame});
-    if(requestEpoch===epoch){
+    const result=await invoke('render_preview',{scene:clone(draft),frame:requestedFrame,inspect});
+    if(requestEpoch===epoch&&(playing||requestedFrame===frame)){
       stage.src=result.image;
       $('stage-message').hidden=true;
+      if(inspect)layerEditor.receive(result.parts,requestedFrame);
     }
   } catch(message){
     if(requestEpoch===epoch){
@@ -180,8 +204,15 @@ async function show(){
     if(queued){queued=false;void show();}
   }
 }
-function changed(){
-  mark();
+function changed(record=true,continuing=false){
+  if(record&&JSON.stringify(checkpoint)!==JSON.stringify(draft)){
+    if(!continuing)undo.push(checkpoint);
+    if(undo.length>100)undo.shift();
+    redo.length=0;
+    checkpoint=clone(draft);
+    historyButtons();
+  }
+  mark(JSON.stringify(snapshot.scene)!==JSON.stringify(draft));
   epoch++;
   frame=Math.min(frame,maxFrame());
   transport();
@@ -196,6 +227,7 @@ function pause(){
 }
 function seek(to){
   pause();
+  layerEditor.pending();
   frame=Math.max(0,Math.min(maxFrame(),to));
   transport();
   void show();
@@ -203,15 +235,18 @@ function seek(to){
 function setAspect(aspect){
   if(!draft || aspect===draft.aspect)return;
   pause();
+  layerEditor.pending();
+  $('fit').click();
   draft.aspect=aspect;
   refreshProfile();
   changed();
 }
 function play(){
-  if(playing){pause();return;}
+  if(playing){pause();void show();return;}
   if(!draft||draft.activity==='brief')return;
   if(frame===maxFrame())frame=0;
   const origin=performance.now()-1000*frame/rate();
+  layerEditor.pending();
   playing=true;
   $('play').textContent='❚❚';
   $('play').setAttribute('aria-label','Pause');
@@ -219,7 +254,7 @@ function play(){
     const next=Math.min(maxFrame(),Math.floor((now-origin)*rate()/1000));
     if(next!==frame){frame=next;transport();void show();}
     if(frame<maxFrame())animation=requestAnimationFrame(tick);
-    else pause();
+    else{pause();void show();}
   };
   animation=requestAnimationFrame(tick);
 }
@@ -232,6 +267,7 @@ async function showProjects(){
     const button=document.createElement('button');
     button.type='button';
     button.textContent=name;
+    button.title=name;
     button.setAttribute('aria-current',name===snapshot?.project);
     button.onclick=async()=>{if(mayReplace())await openProject(name).catch(error);};
     return button;
@@ -252,7 +288,7 @@ async function acceptProject(result){
   snapshot=result;
   clearProposal();
   draft=clone(snapshot.scene);
-  toggleSettings(false);
+
   stage.removeAttribute('src');
   frame=0;
   epoch++;
@@ -340,16 +376,28 @@ async function renderExport(){
 function beginCommission(){
   if(!draft||$('commission-panel').disabled)return;
   $('commission-error').textContent='';
+  revisionReferences.set(draft.brief.references);
   $('commission-dialog').showModal();
 }
 function propose(){
   if(!draft)return;
-  if(!$('request').value.trim()){
-    $('commission-error').textContent='Enter a visual direction.';
+  if(revisionReferences.busy()){
+    $('commission-error').textContent='Wait for the reference images to finish attaching.';
+    return;
+  }
+  const references=revisionReferences.get();
+  if(!$('request').value.trim()&&!references.length){
+    $('commission-error').textContent='Enter a visual direction or add a reference image.';
     return;
   }
   $('shared-brief').value=draft.brief.narration;
   $('shared-direction').value=$('request').value;
+  $('shared-references').hidden=!references.length;
+  $('shared-reference-list').replaceChildren(...references.map(reference=>{
+    const item=document.createElement('li');
+    item.textContent=reference.note?`${reference.name} · ${reference.note}`:reference.name;
+    return item;
+  }));
   $('commission-dialog').close();
   $('authorize').returnValue='';
   $('authorize').showModal();
@@ -360,7 +408,9 @@ $('authorize').addEventListener('close',async()=>{
   try{
     $('commission-panel').disabled=true;
     status('Codex is preparing a proposal…');
-    const result=await invoke('commission',{scene:source,request:$('request').value,confirmed:true});
+    const result=await invoke('commission',{
+      scene:source,request:$('request').value,references:revisionReferences.get(),confirmed:true,
+    });
     if(snapshot.project!==project||JSON.stringify(source)!==JSON.stringify(draft)){
       status('Proposal saved in the agent run folder. The current draft has changed.');
       return;
@@ -417,6 +467,7 @@ function openScript(useCurrent=false){
   $('generate-title').textContent=generationSource?'Generate this shot':brief?'New shot from this script':'New shot';
   $('script').value=brief?.narration??'';
   $('direction').value=brief?.direction??'';
+  generateReferences.set(brief?.references);
   $('generate').textContent='Generate';
   $('codex-connection').hidden=false;
   $('codex-connection').open=false;
@@ -444,6 +495,7 @@ $('generate-form').onsubmit=async event=>{
   if(generating)return;
   const script=$('script').value, direction=$('direction').value;
   if(!script.trim()){generationStatus('Enter a script to generate a shot.',true);return;}
+  if(generateReferences.busy()){generationStatus('Wait for the reference images to finish attaching.',true);return;}
   if(!mayReplace())return;
   generating=true;
   pause();
@@ -461,7 +513,8 @@ $('generate-form').onsubmit=async event=>{
   let receivedTurn=false;
   try{
     const source=generationSource?[generationSource.project,generationSource.revision]:null;
-    const saved=await invoke('prepare_generation',{script,direction,source});
+    const references=generateReferences.get();
+    const saved=await invoke('prepare_generation',{script,direction,references,source});
     generationSource=saved;
     await acceptProject(saved);
     $('generation-method').textContent='Build the shot';
@@ -486,7 +539,8 @@ $('generate-form').onsubmit=async event=>{
           break;
         case 'turn-started':
           receivedTurn=true;
-          markRunStep(1,'Codex started the generation turn. Waiting for the drawing program.');
+          markRunStep(1,references.length?'Codex is using the attached references to design the shot.':
+            'Codex started the generation turn. Waiting for the drawing program.');
           break;
         case 'connection-warning':
           generationStatus('Codex reported a connection or provider issue. Waiting for the run to settle.');
@@ -523,14 +577,6 @@ $('generate-form').onsubmit=async event=>{
     $('generation-progress').hidden=$('stop-generation').hidden=true;
   }
 };
-$('toggle-settings').onclick=()=>toggleSettings($('inspector').hidden);
-$('edit-ending').onclick=()=>{
-  toggleSettings(true);
-  seek(Math.max(frame,endingFrame()));
-  $('ending-world').focus();
-  $('ending-world').select();
-};
-$('close-settings').onclick=()=>{toggleSettings(false);$('toggle-settings').focus();};
 $('commission-panel').onclick=beginCommission;
 
 $('show-examples').onclick=async()=>{
@@ -615,40 +661,50 @@ for(const [name,update] of Object.entries(controls)){
   $(name).addEventListener('change',()=>{
     if(!draft)return;
     update();
-    if(draft.activity==='anc-explainer')refreshEndingText();
+    if(name==="duration")studyControls();
     pause();
     changed();
   });
 }
-for(const key of ['world','listener']){
-  const input=$(`ending-${key}`);
-  input.addEventListener('input',()=>{
-    if(draft?.activity!=='anc-explainer')return;
-    const value=input.value.replace(/[\x00-\x1f\x7f-\x9f\u2028\u2029]/g,' ');
-    if(value!==input.value)input.value=value;
-    draft.acoustic={...draft.acoustic,ending:{...draft.acoustic?.ending,[key]:value}};
-    $('reset-ending').disabled=false;
-    previewEndingChange();
-  });
-}
-$('reset-ending').onclick=()=>{
-  delete draft.acoustic.ending;
-  refreshEndingText();
-  previewEndingChange();
-};
 document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&!$('inspector').hidden&&!document.querySelector('dialog[open]')){
-    toggleSettings(false);
-    $('toggle-settings').focus();
+  if(document.querySelector('dialog[open]')||event.isComposing)return;
+  const cmd=event.metaKey||event.ctrlKey;
+  const key=event.key.toLowerCase();
+  if(cmd&&key==='s'){
+    event.preventDefault();
+    document.activeElement.blur();
+    if(dirty)void save();
+    return;
   }
-  if((event.metaKey||event.ctrlKey)&&event.key==='s'){event.preventDefault();void save();}
-  if(event.key===' ' && !event.target.closest('input,textarea,button,select,dialog')){event.preventDefault();play();}
+  if(event.target.closest('input:not([type=range]),textarea,select')||!layerEditor.isOpen())return;
+  if(cmd){
+    if(key==='z'){event.preventDefault();$(event.shiftKey?'redo':'undo').click();}
+    if(event.shiftKey&&event.code==='Backslash')$('focus').click();
+    return;
+  }
+  if(key==='backspace'||key==='delete')layerEditor.remove();
+  if(key==='escape'){
+    document.querySelector('[data-tool=move]').click();
+    layerEditor.select('');
+    document.body.classList.remove('minimal');
+  }
+  if(key===' '){event.preventDefault();if(!event.repeat)play();}
+  if(event.shiftKey&&event.code==='Digit1')$('fit').click();
+  const tool={v:'move',h:'hand',r:'rectangle',t:'text',l:'line',o:'ellipse'}[key];
+  if(tool&&!event.repeat)document.querySelector('[data-tool='+tool+']').click();
+  const direction={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]}[key];
+  if(direction&&event.target.id!=='seek'){
+    event.preventDefault();
+    if(!layerEditor.nudge(...direction.map(n=>n*(event.shiftKey?10:1)))&&direction[0])seek(frame+direction[0]);
+  }
 });
 try{
   const entries=await showProjects();
   const recent=localStorage.getItem('visualizer:last-project');
   if(entries.length)await openProject(entries.includes(recent)?recent:entries[0]);
   else {
+    panel(true);
+    $('toggle-layers').hidden=true;
     $('current-project').textContent='Projects';
     $('project-tools').hidden=false;
     $('revision-tools').hidden=true;

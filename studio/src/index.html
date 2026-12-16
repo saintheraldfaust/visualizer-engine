@@ -2,18 +2,19 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Visualizer Engine</title><link rel="stylesheet" href="studio.css"></head>
 <body>
-<header class="top">
-  <div class="signature"><strong id="current-project">Projects</strong><span id="header-context">Visualizer Engine</span></div>
-  <div class="bar-actions">
-    <button class="accent" id="new-toggle" type="button">New shot…</button>
-    <button id="show-examples" type="button">Examples…</button>
-    <button id="save" type="button" disabled>Save revision</button>
-    <button id="export" type="button" disabled>Export…</button>
-  </div>
-</header>
 <main>
-  <aside class="library" aria-label="Project and brief">
-    <h1>Projects</h1>
+  <nav class="rail" aria-label="Studio">
+    <button id="new-toggle" title="New shot…" aria-label="New shot…"><span>New</span></button>
+    <button id="toggle-layers" aria-pressed="true">Layers</button>
+    <button id="files">Projects</button>
+    <button id="show-script" hidden>Script</button>
+    <button id="show-examples" aria-label="Examples…">Examples</button>
+    <button id="focus" title="Toggle panels (⌘⇧&#92;)">Panels</button>
+  </nav>
+  <aside class="library">
+    <div class="signature"><strong id="current-project">Projects</strong><span id="header-context">Visualizer Engine</span></div>
+    <section id="file-panel" hidden>
+    <h2>Projects</h2>
     <nav id="projects" class="projects" aria-label="Open project"></nav>
     <div id="project-tools" hidden>
       <details class="folio">
@@ -31,28 +32,42 @@
         <p id="directing-note"></p>
       </details>
     </div>
+    </section>
+    <div id="layers-panel">
+      <div class="row"><h2>Layers</h2><button id="filter" title="Search layers"></button><button id="collapse" title="Collapse or expand groups"></button></div>
+      <input id="search" type="search" placeholder="Search layers" aria-label="Search layers" hidden>
+      <p id="layer-pick" class="hint"></p>
+      <div id="layer-list" aria-label="Layers at playhead"></div>
+    </div>
   </aside>
   <section class="composition" aria-label="Composition and timeline">
     <div class="stage-toolbar">
       <strong id="composition-title">No project open</strong>
-      <div id="aspect-controls" class="switch" aria-label="Shot controls" hidden>
-        <button id="portrait" type="button" aria-pressed="true">9:16</button>
-        <button id="landscape" type="button" aria-pressed="false">16:9</button>
-        <button id="show-script" type="button">Script…</button>
-        <button id="toggle-layers" type="button" aria-controls="layer-inspector" aria-expanded="false">Layers</button>
-        <button id="toggle-settings" type="button" aria-expanded="false" aria-controls="inspector">Settings</button>
-        <button id="commission-panel" type="button">Revise…</button>
+      <div id="aspect-controls" hidden>
+        <button id="portrait" aria-pressed="true">9:16</button><button id="landscape" aria-pressed="false">16:9</button>
       </div>
     </div>
     <div id="stage" class="stage" data-aspect="portrait" data-empty="true">
-      <img id="picture" alt="Composition preview">
-      <div id="layer-outline" aria-hidden="true" hidden></div>
+      <img id="picture" alt="Composition preview" draggable="false">
+      <div id="layer-outline" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
       <p id="stage-message" hidden>Preparing preview…</p>
       <div id="stage-start" class="stage-start">
         <h2 id="start-title">Start with a script</h2>
         <p id="start-description">Paste the narration or full visual commission you want to turn into a shot.</p>
         <button id="start-primary" class="accent" type="button">Write or paste a script…</button>
       </div>
+    </div>
+    <div id="tools" aria-label="Canvas tools" hidden>
+      <button data-tool="move" title="Move (V)" aria-pressed="true"></button>
+      <button data-tool="hand" title="Pan (H)"></button>
+      <i></i>
+      <button data-tool="rectangle" title="Add rectangle (R)"></button>
+      <button data-tool="ellipse" title="Add ellipse (O)"></button>
+      <button data-tool="line" title="Add line (L)"></button>
+      <button data-tool="text" title="Add text (T)"></button>
+      <i></i>
+      <button id="undo" title="Undo (⌘Z)" disabled></button>
+      <button id="redo" title="Redo (⇧⌘Z)" disabled></button>
     </div>
     <div id="proposal-bar" hidden>
       <p id="proposal"></p><button id="reject" type="button">Discard proposal</button>
@@ -62,13 +77,21 @@
         <button id="start" type="button" aria-label="First frame">|‹</button><button id="previous" type="button" aria-label="Previous frame">‹</button>
         <button id="play" type="button" aria-label="Play">▶</button><button id="next" type="button" aria-label="Next frame">›</button>
         <output id="position">00.00</output>
+        <button id="fit" title="Fit to canvas (Shift 1)">Fit</button>
       </div>
+      <div id="keys"></div>
       <input id="seek" type="range" min="0" max="239" value="0" aria-label="Timeline frame">
       <div id="beats" class="beats" aria-label="Scene beats"></div>
     </div>
   </section>
-  <aside id="inspector" class="inspector" aria-label="Shot settings" hidden>
-    <div class="drawer-title"><h2>Shot settings</h2><button id="close-settings" type="button" aria-label="Close shot settings">×</button></div>
+  <aside class="right" aria-label="Properties">
+    <div class="actions"><button id="save" disabled>Save revision</button><button id="export" class="accent" disabled>Export…</button></div>
+    <div id="tabs" hidden>
+      <button id="toggle-settings">Shot</button><button id="design" disabled>Design</button>
+      <select id="zoom" aria-label="Canvas zoom"><option value=".5">50%</option><option value="1" selected>Fit</option><option value="1.5">150%</option><option value="2">200%</option><option value="4">400%</option></select>
+    </div>
+    <div id="inspector" class="inspector" hidden>
+      <h2>Shot settings</h2>
     <label>Environment<select id="environment"></select></label>
     <div class="pair">
       <label>Duration · s<input id="duration" type="number" min="3" max="30" step=".25"></label>
@@ -86,19 +109,12 @@
     </div>
     <label id="heading-field">Heading · one line per row<textarea id="heading" rows="3" spellcheck="false"></textarea></label>
     <p id="heading-hint" class="hint">Each orientation has its own heading.</p>
-  </aside>
-  <aside id="layer-inspector" class="inspector" aria-label="Layer editor" hidden>
-    <div class="drawer-title"><h2>Layers</h2><button id="close-layers" type="button" aria-label="Close layers">×</button></div>
-    <label>Layers at playhead<select id="layer-list" size="7" aria-describedby="layer-pick"></select></label>
-    <p id="layer-pick" class="hint">Click the picture or select a layer here.</p>
-    <div class="layer-add">
-      <select id="layer-kind" aria-label="New layer type"><option value="text">Text</option><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="line">Line</option></select>
-      <button id="add-layer" type="button">Add layer</button>
     </div>
+    <div id="layer-inspector" class="inspector" hidden>
     <div id="layer-properties" hidden>
       <div class="layer-selection"><strong id="layer-name"></strong><button id="layer-parent" type="button" hidden>Select group</button></div>
       <p id="layer-frame-only" class="hint" hidden>This drawing is editable at the current frame.</p>
-      <div class="pair">
+      <section><h3>Editing</h3><div class="pair">
         <label>Format<select id="layer-scope"><option value="shared">Both formats</option><option value="current">Current format</option></select></label>
         <label>Apply to<select id="layer-mode"><option value="whole">Whole layer</option><option value="key">At playhead</option></select></label>
       </div>
@@ -107,26 +123,28 @@
         <button id="set-key" type="button">Add keyframe</button>
         <button id="next-key" type="button" aria-label="Next keyframe">›</button>
       </div>
-      <label id="layer-text-field">Text<input id="layer-text" type="text" maxlength="240"></label>
-      <div class="layer-color-row">
-        <label>Color <input id="layer-color" type="color"></label>
-        <label><input id="layer-hidden" type="checkbox"> Hide layer</label>
-      </div>
+      </section><section id="layer-text-field"><label>Text<input id="layer-text" type="text" maxlength="240"></label></section>
+      <section><h3>Position</h3><div id="alignment" aria-label="Align to composition"></div>
       <div class="pair">
         <label>X offset (%)<input id="layer-x" type="number" min="-200" max="200" step=".5"></label>
         <label>Y offset (%)<input id="layer-y" type="number" min="-200" max="200" step=".5"></label>
         <label>Scale (%)<input id="layer-scale" type="number" min="1" max="1000" step="1"></label>
         <label>Rotation (°)<input id="layer-rotation" type="number" min="-360" max="360" step="1"></label>
+      </div></section><section><h3>Appearance</h3><div class="pair">
         <label>Opacity (%)<input id="layer-opacity" type="number" min="0" max="100" step="1"></label>
-      </div>
-      <div id="layer-time" class="pair" hidden>
+        <label class="check"><input id="layer-hidden" type="checkbox"> Hide layer</label>
+      </div></section>
+      <section><h3>Fill</h3><div class="fill"><input id="layer-color" type="color" aria-label="Color"><input id="hex" aria-label="Hex color" maxlength="7" spellcheck="false"></div></section>
+      <section><div id="layer-time" class="pair" hidden>
         <label>In (s)<input id="layer-in" type="number" min="0" step=".01"></label>
         <label>Out (s)<input id="layer-out" type="number" min="0" step=".01"></label>
       </div>
       <button id="reset-layer" class="text-action" type="button">Restore layer defaults</button>
       <button id="remove-layer" class="text-action" type="button" hidden>Delete added layer</button>
-      <p id="layer-hint" class="hint" role="status"></p>
+      <p id="layer-hint" class="hint" role="status"></p></section>
     </div>
+    </div>
+    <button id="commission-panel" hidden>Revise…</button>
   </aside>
 </main>
 <footer><span id="status" role="status">Opening project library</span><span id="revision"></span></footer>
@@ -138,7 +156,8 @@
       <textarea id="script" rows="11" required placeholder="Paste narration or the full commission, including any timing or format notes."></textarea>
       <label for="direction">Visual direction <span>(optional)</span></label>
       <textarea id="direction" rows="3" placeholder="Describe what the viewer should see, what should move, or what should land."></textarea>
-      <p class="hint">Matching scripts can use a studio scene. Custom shots send the script, direction, and guidance through Codex.</p>
+      <section id="generate-references" class="reference-picker" aria-label="Generation references"></section>
+      <p class="hint">Codex receives the script, direction, guidance, and attached images when you generate a custom shot.</p>
     </div>
     <div id="generation-progress" hidden>
       <div class="run-time"><strong>Generation progress</strong><time id="generation-time" aria-label="Elapsed time">0:00</time></div>
@@ -162,6 +181,7 @@
 <dialog id="commission-dialog" aria-labelledby="commission-title">
   <h2 id="commission-title">Commission a shot</h2>
   <label>Visual direction<textarea id="request" rows="4" maxlength="1500" placeholder="What should the viewer understand or notice?"></textarea></label>
+  <section id="revision-references" class="reference-picker" aria-label="Revision references"></section>
   <p id="commission-error" class="error" role="status"></p>
   <div class="dialog-actions">
     <form method="dialog"><button>Cancel</button></form>
@@ -174,9 +194,23 @@
     <p>The configured provider can receive this brief, the shot settings and the active creative guidance.</p>
     <label>Narration<textarea id="shared-brief" readonly rows="4"></textarea></label>
     <label>Visual direction<textarea id="shared-direction" readonly rows="3"></textarea></label>
+    <section id="shared-references" hidden>
+      <strong>Reference images included</strong>
+      <ul id="shared-reference-list"></ul>
+    </section>
     <div class="dialog-actions"><button value="cancel">Cancel</button><button class="accent" value="send">Send to Codex</button></div>
   </form>
 </dialog>
+<template id="reference-picker-template">
+  <div class="reference-heading">
+    <strong>Reference images</strong>
+    <button type="button">Add images…</button>
+    <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+  </div>
+  <p class="hint">Choose or paste up to eight JPEG, PNG or WebP images. The first leads when references differ.</p>
+  <ul hidden></ul>
+  <p class="hint" role="status" aria-live="polite"></p>
+</template>
 <dialog id="delivery" aria-labelledby="delivery-title">
   <form method="dialog">
     <h2 id="delivery-title">Export shot</h2>

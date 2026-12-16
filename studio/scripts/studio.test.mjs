@@ -36,7 +36,7 @@ test('acoustic terminal sums its signals and holds the final beat in both orient
   }
 });
 
-test('editing ending copy seeks to the ending and saves both lines with the existing project',async()=>{
+test('the layer editor can edit different beats, add keyframes, and reopen a saved change',async()=>{
   const browser=await chromium.launch();
   try{
     const page=await browser.newPage();
@@ -50,7 +50,13 @@ test('editing ending copy seeks to the ending and saves both lines with the exis
           case 'project_revisions':return ['r-1'];
           case 'render_preview':
             window.lastPreview=args;
-            return {image:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'};
+            {
+              const atEnding=args.frame>=1260;
+              const id=atEnding?'ending-panel/world':'intro-title/0';
+              const text=args.scene.layerEdits?.shared?.[id]?.text??(atEnding?'WORLD: STILL LOUD':'INCOMING');
+              const parts=[{id,name:'Text',text,color:'#ff3322',bounds:[.1,.2,.5,.3]}];
+              return {parts:args.inspect?parts:undefined,image:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'};
+            }
           case 'save_revision':
             if(args.project!==saved.project||args.expected!==saved.revision)throw new Error('Wrong revision');
             saved={...saved,revision:'r-2',scene:args.scene};
@@ -65,24 +71,31 @@ test('editing ending copy seeks to the ending and saves both lines with the exis
       await route.fulfill({path:fileURLToPath(new URL(`../dist/${name}`,import.meta.url))});
     });
     await page.goto('http://studio.test/');
-    await page.getByRole('button',{name:'Edit ending…'}).click();
-    const world=page.getByRole('textbox',{name:'World line'});
-    const listener=page.getByRole('textbox',{name:'Listener line'});
+    await page.locator('[data-id="intro-title/0"]').click();
+    const text=page.getByRole('textbox',{name:'Text',exact:true});
+    await page.waitForFunction(()=>document.getElementById('layer-text').value==='INCOMING');
+    await text.fill('STREET NOISE');
+    await page.getByRole('button',{name:/Ending/}).click();
     assert.equal(await page.locator('#position').textContent(),'21.00 s / 25.00 s');
-    assert.equal(await world.inputValue(),'WORLD: STILL LOUD');
-    assert.equal(await listener.inputValue(),'IDIOT: AT PEACE');
-    await world.fill('THE MACHINE KEEPS RUNNING');
-    await listener.fill('FINALLY, SOME QUIET');
-    await page.waitForFunction(()=>window.lastPreview?.scene.acoustic?.ending?.listener==='FINALLY, SOME QUIET');
+    await page.locator('[data-id="ending-panel/world"]').click();
+    assert.equal(await text.inputValue(),'WORLD: STILL LOUD');
+    await text.fill('THE MACHINE KEEPS RUNNING');
+    await page.getByLabel('Apply to').selectOption('key');
+    const offset=page.getByLabel('X offset (%)');
+    await offset.fill('5');
+    await offset.press('Tab');
+    await page.waitForFunction(()=>window.lastPreview?.scene.layerEdits?.shared?.['ending-panel/world']?.keys?.[0]?.x===.05);
     assert.equal(await page.evaluate(()=>window.lastPreview.frame),1260);
     await page.getByRole('button',{name:'Save revision'}).click();
     await page.getByText('Revision saved',{exact:true}).waitFor();
+    await page.locator('#files').click();
     await page.getByRole('button',{name:'acoustic-test',exact:true}).click();
-    await page.getByRole('button',{name:'Edit ending…'}).click();
-    assert.equal(await world.inputValue(),'THE MACHINE KEEPS RUNNING');
-    assert.equal(await listener.inputValue(),'FINALLY, SOME QUIET');
-    await page.getByRole('button',{name:'Restore default text'}).click();
-    assert.equal(await listener.inputValue(),'IDIOT: AT PEACE');
+    await page.locator('[data-id="intro-title/0"]').click();
+    await page.waitForFunction(()=>document.getElementById('layer-text').value==='STREET NOISE');
+    await page.getByRole('button',{name:/Ending/}).click();
+    await page.locator('[data-id="ending-panel/world"]').click();
+    assert.equal(await text.inputValue(),'THE MACHINE KEEPS RUNNING');
+    assert.equal(await offset.inputValue(),'5');
   }finally{await browser.close();}
 });
 
@@ -119,7 +132,7 @@ test('shuffle comparison keeps every track through both orderings and renders st
   }finally{worker.stdin.end();await closed;}
 });
 
-test('a pasted commission survives a provider failure and generates on retry without another project',async()=>{
+test('a commission keeps its script and reference image across retries and a revision',async()=>{
   const script=process.env.VISUALIZER_SCRIPT_FIXTURE
     ? await readFile(process.env.VISUALIZER_SCRIPT_FIXTURE,'utf8')
     : '# Playlist test\n'+ 'Show four artists and then reorder the same tiles. '.repeat(150);
@@ -142,12 +155,15 @@ test('a pasted commission survives a provider failure and generates on retry wit
           case 'project_revisions':return ['r-1'];
           case 'open_project':return example;
           case 'codex_connection':return {path:'/mock/codex',label:'VS Code extension',account:'Signed in with ChatGPT'};
+          case 'import_reference':return {id:(args.upload.name==='Colour study.png'?'a':'b').repeat(64),name:args.upload.name,format:'png',
+            width:args.upload.width,height:args.upload.height};
+          case 'reference_thumbnail':return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
           case 'render_preview':return {image:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'};
           case 'prepare_generation':
             prepared={project:'new-shot',revision:`r-${attempt+2}`,scene:{
               ...startingScene,activity:'brief',heading:{portrait:[],landscape:[]},
               brief:{projectId:'new-shot',scriptSegmentId:'shot-01',title:'Playlist test',
-                narration:args.script,direction:args.direction},
+                narration:args.script,direction:args.direction,references:args.references},
             }};
             return prepared;
           case 'generate_shot':{
@@ -179,25 +195,51 @@ test('a pasted commission survives a provider failure and generates on retry wit
     await page.getByText('VS Code extension · Signed in with ChatGPT').waitFor();
     await page.getByRole('textbox',{name:'Script',exact:true}).fill(script);
     await page.getByRole('textbox',{name:'Visual direction (optional)'}).fill('Use a dotted grid and pixel tiles.');
+    const png=await page.evaluate(()=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=30;canvas.height=20;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#386a63';ctx.fillRect(0,0,30,20);
+      return canvas.toDataURL().split(',')[1];
+    });
+    await page.locator('#generate-references input[type=file]').setInputFiles({
+      name:'Colour study.png',mimeType:'image/png',buffer:Buffer.from(png,'base64'),
+    });
+    await page.getByRole('textbox',{name:'Direction for Colour study.png (optional)'}).fill('Follow this green and cream palette.');
+    await page.locator('#direction').evaluate((field,png)=>{
+      const data=new DataTransfer();
+      const bytes=Uint8Array.from(atob(png),byte=>byte.charCodeAt(0));
+      data.items.add(new File([bytes],'Clipboard study.png',{type:'image/png'}));
+      field.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));
+    },png);
+    await page.getByRole('button',{name:'Remove Clipboard study.png'}).click();
+    const viewing=page.getByText('Codex is using the attached references to design the shot.');
     await page.getByRole('button',{name:'Generate',exact:true}).click();
-    await page.getByText('Codex started the generation turn. Waiting for the drawing program.').waitFor();
+    await viewing.waitFor();
     assert.equal(await page.locator('#generation-steps [aria-current=step]').textContent(),'Generate with Codex');
     await page.evaluate(()=>window.finishGeneration());
     await page.getByText('Provider unavailable').waitFor();
     assert.equal(await page.locator('#script').inputValue(),script);
     await page.getByRole('button',{name:'Retry generation'}).click();
-    await page.getByText('Codex started the generation turn. Waiting for the drawing program.').waitFor();
+    await viewing.waitFor();
     await page.getByRole('button',{name:'Stop generation'}).click();
     await page.getByText('Generation stopped. Your script is saved.').waitFor();
     assert.equal(await page.locator('#script').inputValue(),script);
     await page.getByRole('button',{name:'Retry generation'}).click();
-    await page.getByText('Codex started the generation turn. Waiting for the drawing program.').waitFor();
+    await viewing.waitFor();
     await page.evaluate(()=>window.finishGeneration());
     await page.getByText('Shot generated and saved').waitFor();
     await page.locator('#picture[src]').waitFor();
     assert.deepEqual(await page.evaluate(()=>{
       return window.studioCalls.filter(item=>item.command==='prepare_generation').map(({args})=>args.source);
     }),[null,['new-shot','r-2'],['new-shot','r-3']]);
+    assert.deepEqual(await page.evaluate(()=>{
+      return window.studioCalls.filter(item=>item.command==='prepare_generation').map(({args})=>args.references.map(ref=>ref.note));
+    }),Array(3).fill(['Follow this green and cream palette.']));
+    await page.getByRole('button',{name:'Revise…'}).click();
+    await page.getByRole('button',{name:'Review before sending…'}).click();
+    await page.getByText('Colour study.png · Follow this green and cream palette.').waitFor();
+    await page.locator('#authorize').getByRole('button',{name:'Cancel'}).click();
     assert.equal(await page.getByRole('button',{name:'Export…'}).isEnabled(),true);
     await page.getByRole('button',{name:'Export…'}).click();
     assert.equal(await page.getByLabel('Resolution').inputValue(),'2160');
@@ -303,4 +345,61 @@ test('cancellation removes unverified media from the export folder',async()=>{
       assert.equal((await readdir(folder)).some(name=>name.endsWith('.mp4')),false);
     }finally{worker.kill();}
   }finally{await rm(folder,{recursive:true,force:true});}
+});
+
+test('canvas and tree share selection across real rendered frames, drag history and added layers',{timeout:20000},async()=>{
+  const worker=spawn(process.execPath,[runtime],{stdio:['pipe','pipe','inherit']});
+  const replies=createInterface({input:worker.stdout})[Symbol.asyncIterator]();
+  const scene={...JSON.parse(await readFile(new URL('../examples/anc.scene.json',import.meta.url))),activity:'anc-explainer',durationSeconds:25,fps:{numerator:60,denominator:1},mismatch:180,acoustic:{frequency:2,noiseGain:1,antiNoiseGain:1}};
+  scene.brief.title='Fighting Noise With Noise';
+  const browser=await chromium.launch();
+  try{
+  const page=await browser.newPage({viewport:{width:1300,height:810}});
+  page.on('pageerror',console.error);
+  await page.exposeFunction('render',async args=>{
+   worker.stdin.write(JSON.stringify({...args,preview:true})+'\n');
+   const r=JSON.parse((await replies.next()).value);
+   if(!r.ok)throw Error(r.error);
+   return r.value;
+  });
+  await page.addInitScript(scene=>{window.__TAURI_INTERNALS__={invoke:async (c,a)=>c==='projects'?['noise']:c==='open_project'?{project:'noise',scene,revision:'1'}:c==='render_preview'?window.render(a):['1']};},scene);
+  await page.route('http://studio.test/**',route=>route.fulfill({path:fileURLToPath(new URL('../dist/'+(new URL(route.request().url()).pathname.slice(1)||'index.html'),import.meta.url))}));
+  await page.goto('http://studio.test/');
+  await page.locator('#beats button').last().click();
+
+  const world=page.locator('[data-id]').filter({hasText:'WORLD: STILL LOUD'}).first();
+  await world.click();
+  const bounds=await page.locator('#layer-outline').boundingBox();
+  assert.ok(bounds.width>20);
+  await page.mouse.click(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+  assert.equal(await page.locator('#layer-text').inputValue(),'WORLD: STILL LOUD');
+  await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x+bounds.width/2+20,bounds.y+bounds.height/2,{steps:6});
+  await page.mouse.up();
+  assert.ok(Number(await page.locator('#layer-x').inputValue())>0);
+  await page.locator('#undo').click();
+  await page.waitForFunction(()=>document.querySelector('#layer-x').value==='0'&&!document.querySelector('#layer-list').inert);
+  await page.locator('#redo').click();
+  await page.waitForFunction(()=>Number(document.querySelector('#layer-x').value)>0);
+  await page.locator('#filter').click();
+  await page.locator('#search').fill('idiot');
+  assert.equal(await page.locator('[data-id]').count(),1);
+  await page.locator('[data-id]').click();
+  assert.equal(await page.locator('#layer-text').inputValue(),'IDIOT: AT PEACE');
+  await page.locator('#filter').click();
+  await page.setViewportSize({width:950,height:650});
+  await page.locator('#landscape').click();
+  await page.waitForFunction(()=>!document.querySelector('#layer-list').inert);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),950);
+  await page.locator('[data-tool=text]').click();
+  await page.waitForFunction(()=>document.querySelector('#layer-text').value==='New text');
+  await page.keyboard.press('Backspace');
+  await page.locator('#inspector').waitFor();
+  await page.locator('#beats button').first().click();
+  await page.locator('[data-id]').filter({hasText:'WORLD: STILL LOUD'}).waitFor({state:'detached'});
+  }finally{
+    await browser.close();
+    worker.stdin.end();
+  }
 });

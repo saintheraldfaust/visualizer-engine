@@ -121,14 +121,20 @@ export function renderLayers(d,ctx,edits,aspect,time,frame,inspect) {
         color=value.color??color;
         if(item.count===1)text=value.text??text;
       }
+      const editedText=mark.kind==='label'&&text!==undefined;
+      const paint=editedText?{...mark,content:text}:mark;
+      const drawn=!hidden&&opacity!==0&&(paint.kind!=='label'||paint.content.trim()!=='');
       if(inspect){
-        const mapped=mappedBounds(box,matrix);
-        for(const item of chain)item.visible=union(item.visible,mapped);
+        const adjusted=editedText?boundsFor(paint,ctx,path):box;
+        const mapped=mappedBounds(adjusted,matrix);
+        for(const item of chain){
+          item.visible=union(item.visible,mapped);
+          item.drawn ||= drawn;
+        }
       }
       if(hidden||opacity===0)continue;
       if(matrix||opacity!==undefined||color||text!==undefined){
-        const styled={...mark,matrix:matrix?[matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f]:undefined,opacity};
-        if(styled.kind==='label')styled.content=text??styled.content;
+        const styled={...paint,matrix:matrix?[matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f]:undefined,opacity};
         if(color){
           if(!none(styled.fill))styled.fill=color;
           if(!none(styled.stroke))styled.stroke=color;
@@ -141,7 +147,7 @@ export function renderLayers(d,ctx,edits,aspect,time,frame,inspect) {
       const mark=item.count===1?item.single:null;
       const color=item.state.color??(mark?(none(mark.fill)?mark.stroke:mark.fill):undefined);
       return {
-        id:item.id,name:item.name,parent:item.parent,frameOnly:item.frameOnly,
+        id:item.id,name:item.name,parent:item.parent,frameOnly:item.frameOnly,drawn:item.drawn,
         bounds:bounding.map((n,i)=>n/(i%2?d.h:d.w)),
         text:mark?.kind==='label'?item.state.text??mark.content:undefined,
         color,

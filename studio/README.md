@@ -19,13 +19,17 @@ The shell expects arm64 Rust and Cargo, macOS Command Line Tools and Node. `npm 
 
 ## Use
 
-1. Choose **New shot**, paste narration or a full commission, and add visual direction if you have more to specify. Choose **Generate** to send it to Codex. The app names the project, saves the script, and opens the generated shot. If the provider fails, retry in the same form or reopen the saved script from the project.
-2. Play or scrub. Switch orientation to inspect the separately composed layout. Use **Settings** to change shot parameters and **Revise** for a new Codex proposal. Save changes before exporting. Use **Files and revisions** to reopen a saved revision as a draft or to import [Content Engine briefs](examples/content-engine-shuffle.json) and scene packages. **Examples** opens a benchmark as its own editable project.
+1. Choose **New**, paste narration or a full commission, and add visual direction if you have more to specify. Choose **Generate** to send it to Codex. The app names the project, saves the script, and opens the generated shot. If the provider fails, retry in the same form or reopen the saved script from the project.
+2. Play or scrub. Switch orientation to inspect the separately composed layout. Use **Shot** to change shot parameters and **Revise** for a new Codex proposal. Save changes before exporting. Use **Projects → Files and revisions** to reopen a saved revision as a draft or to import [Content Engine briefs](examples/content-engine-shuffle.json) and scene packages. **Examples** opens a benchmark as its own editable project.
 3. Export H.264 MP4, ProRes 422 HQ, or ProRes 4444 for a transparent shuffle overlay. The app writes the video and a sidecar with output timing, dimensions, revision, checksum, source IDs and renderer version.
 
 Project revisions, creative guidance and agent run records live under `~/Library/Application Support/studio.heraldfaust.visualizer`. Changes in the guidance folder affect subsequent agent context; each run records document and prompt hashes. Edit or restore the markdown files there to change guidance without rebuilding.
 
-The [project workflow](../design/studio-workflow.md) explains the entry paths in the selected [Light Table workspace](../design/studio-interface.md).
+Open **Layers** at any playhead position to select artwork in the preview or from the layer list. Drag to reposition it or use the inspector to edit its text, color, scale, rotation, opacity and visibility. **Whole layer** applies an edit whenever that layer appears. **At playhead** sets keyframes. Set **Format** to apply changes in both layouts or in the current one. Added text and shapes have editable in and out points. Save a revision for those changes to appear in export.
+
+Select a beat, then click artwork or search **Layers**. Double-click text to focus its editor. Drag corner handles to scale. Arrow keys nudge the selection by one output pixel and Shift increases this to ten. Escape clears selection. Use V for move, H for pan, Shift+1 for fit, T for text, R for rectangle, O for ellipse and L for line. Command+Z undoes a draft change and Shift+Command+Z redoes it.
+
+The [project workflow](../design/studio-workflow.md) explains the entry paths in the [studio workspace](../design/studio-interface.md).
 
 ## Agent setup
 
@@ -40,7 +44,9 @@ VISUALIZER_CODEX="$(command -v codex)" \
 
 The Codex adapter runs in a fresh local directory, uses a read-only Codex sandbox, disables the shell tools, plugins, hooks and web search, and disables configured MCP servers for the run. Rust validates structured results before saving them. The renderer receives bounded drawing data with independent layouts and stable object IDs. A synthetic live request verified that the configured provider can return both layouts. Generated programs currently use the drawing and entrance recipes in [Scene authoring](SCENE-AUTHORING.md).
 
-The app uses a local procedural scene for matching noise-cancellation and shuffle-comparison briefs with an empty Visual direction field. These scenes draw their simulations directly and retain the project's script and delivery settings. Other briefs use Codex. A new Codex shot requests one preview draft with at most 24 marks per layout and a shorter reasoning budget. The app writes its compiled response schema into each agent run directory. Editable creative guidance remains in the application support directory.
+The app uses a local procedural scene for matching noise-cancellation and shuffle-comparison briefs when both visual direction and references are empty. These scenes draw their simulations directly and retain the project's script and delivery settings. Other briefs use Codex. A new Codex shot requests one preview draft with at most 24 marks per layout and a shorter reasoning budget. The app writes its compiled response schema into each agent run directory. Editable creative guidance remains in the application support directory.
+
+Add or paste references in **New** or **Revise**. Use the notes under individual images to specify what to follow. Codex receives the original attached images and treats them as visual direction. The first image leads where references differ. An attachment makes a new shot use Codex, including briefs that have a local procedural scene. References stay with the saved brief for retries and revisions. Image files live in the app's local reference library, so moving a scene JSON to another machine may require reattaching them.
 
 ## Current scope
 
