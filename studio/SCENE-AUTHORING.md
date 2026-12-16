@@ -17,3 +17,68 @@ The TypeScript worker converts validated packages to ordered drawing marks. It l
 Scene builders can name an editable group with `drawing.layer(id, name, draw)`. Use the same ID in both layouts for a shared edit and a distinct ID when artwork belongs to a different beat. Saved layer properties and normalized keyframes apply after the scene draws its frame. Older artwork without IDs exposes selectors for individual marks at the inspected frame.
 
 Reference-guided custom programs include a `style` object. It supplies hex colors for the background, artwork and grid, plus the grid texture, display and detail typefaces, outline weight and corner radius. Layer coordinates and entrance beats apply the reference's composition and pacing to separately authored portrait and landscape layouts. Programs saved without a style use their environment defaults.
+
+## Arcade display and moving marks
+
+Custom shots share an 872 × 1080 portrait display and a 1548 × 508 landscape display. Arcade Model Lab is the default. Blue Graph Paper uses a light display. Both render the same player around the artwork, including older reference programs. The player controls the background and grid. Reference colors need 4.5:1 contrast against the display or the renderer uses the default role color.
+
+A `sprite` stores eight slash-separated rows of eight digits in `text`. Indices 0–4 map to transparent, ink, surface, accent and signal. Square pixels fit inside the mark bounds.
+
+A dot can use `orbit`, `fall` or `travel` between distinct enter and settle times. Size specifies the moving diameter relative to the shorter display edge. The orbit fits a circle inside the box, with approximately one turn per four seconds. A drop accelerates vertically and holds at the bottom, repeating for long intervals. Travel interpolates across the box. These motions are schematic. A `cue` supplies a caption from its entrance until the next cue. The Arcade readout and the editor timeline use the same cue times.
+
+## Presenter cuts
+
+A request such as “Explain the topic in 30 seconds” sets the scene length. An explicit `Duration` field takes priority. To alternate the display, specify a presenter, a cut to graphics and a return to the presenter. Select a character under Library assets or name one in the brief. A library selection takes priority over a name in the script.
+
+The generator requests one opening line and one to four illustrations, each followed by another presenter line. The compiler creates separate presenter, dialogue, caption and graphic layers. Each illustration uses local timing from 0 to 1. The compiler maps these times to the scene duration and gives each illustration 1.5 times the duration of a presenter turn.
+
+A mark with an optional `exit` is visible from `enter` up to but excluding `exit`. The exit must be later than the entrance and at or after `settle`. A mark without an exit retains its original behavior. Seeking, preview, layer selection and export use the same intervals.
+
+The [GDP example](examples/gdp.scene.json) switches at 5, 12.5, 17.5 and 25 seconds. Open **Examples → What is GDP?** to create an editable project.
+
+## Illustrated comparisons
+
+The [Earth vs Mars example](examples/earth-mars.scene.json) uses six ten-second comparisons. Open it from Examples to create an editable project. The player supports durations from 3 to 60 seconds.
+
+- `earth` and `mars` fit a rotating globe into the shorter dimension of the mark box. One Earth rotation takes 14 playback seconds. Mars spins more slowly in proportion to its sidereal period. The light direction stays fixed. In Dimensional mode, Earth uses [Natural Earth 1:110m land polygons](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson) bundled in `worker/land.json` without feature attributes. Mars has illustrative surface markings. Flat mode moves stepped cream clouds across a blue disk and dark terrain across an orange disk.
+- `astronaut` is the presenter slot. With no override it renders Beanie. Center a `speech` box above or beside the character. Only the latest speech mark is visible. Text wraps directly on the display. The subject color follows the current speech role.
+- `metric` centers a value inside its box. Each role retains its latest value until the next mark of that role. Use the same role as the matching speech mark.
+- `cue` changes the topic in the player readout. The example uses [NASA's comparison table](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html) for the measurements. The displayed rotation periods use the stars as the reference. Solar days run from noon to noon.
+
+## Player artwork
+
+Scene field `artifactStyle` holds `flat` or `dimensional` independently of `environment`. The renderer keeps numbered section labels in Pixelify, sets comparison values in bold condensed type and samples underlying rectangle and circle fills at the center of text boxes. If a color misses the 4.5:1 contrast target, the renderer tries the fallback and then black or white. Inspect text that crosses multiple surfaces. Layer color overrides are applied after this check.
+
+Use one numbered heading per comparison region, one large value or action, then the diagram. Give the moving body a distinct accent. Thin dividers, trajectories and small marks stay flat in both styles.
+
+## Library assets
+
+The optional scene field `assets` holds one design per environment and kind. The library offers `character` and `narrative`. Character forms 6 and 7 use the packaged Beanie and Glasses cutouts respectively. The renderer fits them at their original aspect ratio. Glasses uses the lower display edge as its vertical origin, including during scale changes. Position this character horizontally. Keep the area above the head clear for narrative text.
+
+Narrative forms 0–3 select Pixelify, Barlow, Anton and Space Mono. Motion 0–3 selects still, typewriter, rise and word by word. Detail 0–2 sets center, left or right alignment. Weight 1–4 selects type size. Layout measures the complete sentence before revealing words so line breaks stay stable. Older `bubble` assets are ignored. Existing speech marks use the default narrative style.
+
+Each design contains `environment`, `kind`, `name`, `form`, `color`, `weight`, `detail`, `motion` and `shapes`. The form and color indexes follow the tables in `worker/assets.mjs`. Color zero follows the subject. Custom vector characters and legacy artifacts support up to 36 ordered shapes. Coordinates are integers from 0 through 100 measured from the top left. The maximum is 48 numbers per shape. The native validator rejects invalid bounds, incomplete coordinate groups and degenerate contours.
+
+| Geometry | Points |
+| --- | --- |
+| polygon | At least three coordinate pairs |
+| oval or box | Left, top, right, bottom |
+| curve | Start pair followed by quadratic control and endpoint pairs |
+
+The part field defaults to body. Eye layers blink around a shared pivot when nested. Mouth, foot, hand and dial control articulation. Unmarked legacy shapes use polygon geometry. The renderer evaluates poses directly from elapsed time. Still disables articulation. Gentle and Lively run one and two cycles per 3.6 seconds.
+
+An embedded legacy artifact overrides the form specified by a mark. Otherwise the renderer matches the text to a form name in `worker/assets.mjs`. Twelve forms use bundled [Phosphor](https://github.com/phosphor-icons/core) geometry. [svgpath](https://github.com/fontello/svgpath) applies local transforms. [svg-path-properties](https://github.com/rveciana/svg-path-properties) measures route length and tangent for growing arrows and connectors. The desktop bundle includes the dependency licenses.
+
+Use `wave` marks for outward propagation. Use text `left` or `right` to choose direction. Enter and settle bound the emission interval. Pair adjacent marks with equal timing to show a source radiating in both directions.
+
+## Shared solar motion
+
+The [moving solar system](examples/solar-system.scene.json) uses one `solarSystem` layer. Its box is the camera viewport. The Sun, the eight planets, the orbital plane and the star field have separate child layers. All orbital positions use the same translating center. The extent and speed of each orbit are illustrative. The Dimensional setting adds a rotating procedural photosphere and shading on the planets. Flat preserves the same camera and timing.
+
+For a traveling Solar System commission without other selected assets or references, Studio supplies the motion and asks the generator for the title and readout cues. The same layer is available in custom programs.
+
+## Simulation layers
+
+A `simulation` mark owns a transparent viewport inside the player. Both layouts use the same ID and can place the viewport independently. The portrait mark stores up to 12,000 bytes of JavaScript in `text`. The landscape mark leaves that field empty. Each layout permits one active simulation at a time. The scene clock runs from the entrance to the cut boundary or the end of the shot.
+
+The [simulation API](worker/simulation.md) defines coordinates, shapes, finishes and time variables. Each frame starts in a new QuickJS WebAssembly context with a fixed random seed, interrupt budget, 12 MiB heap limit and 384 KiB stack limit. The context has no browser or host bindings. It returns a JSON command list. The renderer checks command count, vectors, materials, group depth and geometry size before drawing. The same Three.js camera projects both flat and lit geometry. Flat uses unlit colors. Dimensional uses environment reflections, key and rim lights, shadows and optional surface grain.

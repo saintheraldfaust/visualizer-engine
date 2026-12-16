@@ -2,7 +2,7 @@ import {labelFont} from '../../proofs/src/drawing.mjs';
 import {layerValue} from './layer-values.mjs';
 
 const svgNs='http://www.w3.org/2000/svg';
-const markNames={rect:'Rectangle',circle:'Ellipse',path:'Path',label:'Text'};
+const markNames={bitmap:'Character',rect:'Rectangle',circle:'Ellipse',path:'Path',label:'Text'};
 const none = paint => !paint||paint==='none';
 
 function union(a,b) {
@@ -12,7 +12,7 @@ function union(a,b) {
 function boundsFor(mark,ctx,path) {
   const {x,y,w,h,radius=0,sw=0}=mark;
   const stroke=sw/2;
-  if(mark.kind==='rect')return [x-stroke,y-stroke,x+w+stroke,y+h+stroke];
+  if(mark.kind==='rect'||mark.kind==='bitmap')return [x-stroke,y-stroke,x+w+stroke,y+h+stroke];
   if(mark.kind==='circle')return [x-radius-stroke,y-radius-stroke,x+radius+stroke,y+radius+stroke];
   if(mark.kind==='label'){
     ctx.font=labelFont(mark);
@@ -120,6 +120,13 @@ export function renderLayers(d,ctx,edits,aspect,time,frame,inspect) {
         hidden ||= value.hidden===true;
         color=value.color??color;
         if(item.count===1)text=value.text??text;
+      }
+      if(mark.grounded&&matrix){
+        // Keep a cropped portrait flush even when a shot has scale or drag edits.
+        const floor=mark.y+mark.h,center=mark.x+mark.w/2;
+        const scale=Math.hypot(matrix.a,matrix.b);
+        const moved=matrix.transformPoint({x:center,y:floor});
+        matrix=new DOMMatrix().translate(moved.x,floor).scale(scale).translate(-center,-floor);
       }
       const editedText=mark.kind==='label'&&text!==undefined;
       const paint=editedText?{...mark,content:text}:mark;

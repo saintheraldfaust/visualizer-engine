@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Visualizer Engine</title><link rel="stylesheet" href="studio.css"></head>
+<title>Visualizer Engine</title><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="studio.css"></head>
 <body>
 <main>
   <nav class="rail" aria-label="Studio">
     <button id="new-toggle" title="New shot…" aria-label="New shot…"><span>New</span></button>
     <button id="toggle-layers" aria-pressed="true">Layers</button>
+    <button id="assets">Assets</button>
     <button id="files">Projects</button>
     <button id="show-script" hidden>Script</button>
     <button id="show-examples" aria-label="Examples…">Examples</button>
@@ -93,8 +94,10 @@
     <div id="inspector" class="inspector" hidden>
       <h2>Shot settings</h2>
     <label>Environment<select id="environment"></select></label>
+    <details id="shot-library"><summary>Library assets</summary><p>Replaces matching elements already in the shot.</p><div id="shot-designs"></div></details>
+    <label id="artwork-field">Object style<select id="artwork"><option value="dimensional">Dimensional</option><option value="flat">Flat</option></select></label>
     <div class="pair">
-      <label>Duration · s<input id="duration" type="number" min="3" max="30" step=".25"></label>
+      <label>Duration · s<input id="duration" type="number" min="3" max="60" step=".25"></label>
       <label>Frame rate<select id="fps"><option value="24/1">24</option><option value="25/1">25</option><option value="30/1">30</option><option value="50/1">50</option><option value="60/1">60</option><option value="24000/1001">23.976</option><option value="30000/1001">29.97</option><option value="60000/1001">59.94</option></select></label>
     </div>
     <label id="seed-field">Shuffle seed<input id="seed" type="number" min="0" max="4294967295"></label>
@@ -148,6 +151,42 @@
   </aside>
 </main>
 <footer><span id="status" role="status">Opening project library</span><span id="revision"></span></footer>
+<dialog id="asset-lab" aria-labelledby="asset-title">
+  <header><h2 id="asset-title">Asset playground</h2>
+    <select id="lab-env" aria-label="Asset environment"><option value="arcade">Arcade Model Lab · Player</option><option value="workshop">Blue Graph Paper · Player</option></select>
+    <button id="lab-done">Done</button>
+  </header>
+  <div class="lab-columns">
+    <aside><h3>Asset type</h3><nav id="lab-types"></nav><h3>Library</h3><div id="lab-saved"></div></aside>
+    <section class="lab-stage">
+      <div class="lab-row"><strong id="lab-title"></strong><label id="lab-pair-field"><input type="checkbox" id="lab-pair" checked> Preview together</label><button id="lab-play">Pause</button></div>
+      <canvas id="lab-preview" width="1000" height="600"></canvas>
+      <div class="lab-row lab-transport"><button id="lab-start" aria-label="Restart preview">↤</button>
+        <input id="lab-seek" aria-label="Preview time" type="range" min="0" max="3.6" step="0.01" value="0">
+        <output id="lab-time" for="lab-seek">0.00 s</output></div>
+      <div class="lab-row"><h3>Explore</h3><button id="lab-studies">Studio studies</button><button id="lab-more">Generate variations</button></div>
+      <div id="lab-cards"></div>
+      <div class="lab-row"><h3>Earlier designs</h3><span class="hint">Select one to refine it</span></div>
+      <div id="lab-history"></div>
+    </section>
+    <aside>
+      <h3>Refine design</h3>
+      <label><span id="lab-form-name">Character</span><select id="lab-form"></select></label>
+      <div class="pair"><label>Color<select id="lab-color"></select></label><label><span id="lab-weight-name">Stroke</span><select id="lab-weight"></select></label></div>
+      <div class="pair"><label><span id="lab-detail-name">Detail</span><select id="lab-detail"></select></label><label>Animation<select id="lab-motion"></select></label></div>
+      <p id="lab-anchor" class="hint"></p><label id="lab-sample-field">Preview text<input id="lab-sample" maxlength="110" value="A day on Mars is a little longer."></label>
+      <hr>
+      <label>Creative direction<textarea rows="3" id="lab-prompt" maxlength="900" placeholder="What should change in this design?"></textarea></label>
+      <label class="review-toggle"><input type="checkbox" id="lab-review" checked> Review rendered draft</label>
+      <p class="hint">Sends the design and direction to Codex. Review adds a second call with four rendered views.</p>
+      <button id="lab-ai">Generate with Codex</button>
+      <hr>
+      <label>Asset name<input id="lab-name" maxlength="48" placeholder="Give this design a name"></label>
+      <button class="accent" id="lab-save">Resolve to library</button>
+      <p id="lab-status" role="status"></p>
+    </aside>
+  </div>
+</dialog>
 <dialog id="generate-dialog" aria-labelledby="generate-title">
   <form id="generate-form">
     <h2 id="generate-title">New shot</h2>
@@ -156,8 +195,17 @@
       <textarea id="script" rows="11" required placeholder="Paste narration or the full commission, including any timing or format notes."></textarea>
       <label for="direction">Visual direction <span>(optional)</span></label>
       <textarea id="direction" rows="3" placeholder="Describe what the viewer should see, what should move, or what should land."></textarea>
+      <div class="pair">
+      <label>Environment
+      <select id="shot-environment">
+        <option value="arcade">Arcade Model Lab · Player</option>
+        <option value="workshop">Blue Graph Paper · Player</option>
+      </select></label>
+      <label>Object style<select id="shot-artwork"><option value="dimensional">Dimensional</option><option value="flat">Flat</option></select></label>
+      </div>
+      <details id="new-library"><summary>Library assets</summary><div id="new-designs"></div></details>
       <section id="generate-references" class="reference-picker" aria-label="Generation references"></section>
-      <p class="hint">Codex receives the script, direction, guidance, and attached images when you generate a custom shot.</p>
+      <p class="hint">Codex receives your brief, guidance and attachments, then reviews rendered frames in both formats before saving.</p>
     </div>
     <div id="generation-progress" hidden>
       <div class="run-time"><strong>Generation progress</strong><time id="generation-time" aria-label="Elapsed time">0:00</time></div>
@@ -167,7 +215,7 @@
     </div>
     <details id="codex-connection">
       <summary id="codex-source">Checking Codex connection…</summary>
-      <p>The studio starts a separate Codex CLI run for each shot.</p>
+      <p>Custom shots use two Codex runs for design and visual review.</p>
       <code id="codex-path"></code>
     </details>
     <p id="generate-status" role="status" aria-live="polite"></p>
@@ -191,7 +239,7 @@
 <dialog id="authorize" aria-labelledby="authorize-title">
   <form method="dialog">
     <h2 id="authorize-title">Send this brief to Codex?</h2>
-    <p>The configured provider can receive this brief, the shot settings and the active creative guidance.</p>
+    <p>The configured provider can receive this brief, the shot settings, active creative guidance and rendered frames for review.</p>
     <label>Narration<textarea id="shared-brief" readonly rows="4"></textarea></label>
     <label>Visual direction<textarea id="shared-direction" readonly rows="3"></textarea></label>
     <section id="shared-references" hidden>

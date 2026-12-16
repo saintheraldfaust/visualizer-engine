@@ -25,6 +25,7 @@ export function drawing(w, h) {
       stack.push(key);
       try{draw();}finally{stack.pop();}
     },
+    bitmap: (image,crop,x,y,w,h,grounded=false) => add({kind:'bitmap',image,crop,x,y,w,h,grounded}),
     rect: (x, y, w, h, fill, stroke, sw = 0, radius = 0) => add({kind:'rect', x,y,w,h,fill,stroke,sw,radius}),
     circle: (x, y, radius, fill, stroke, sw = 0) => add({kind:'circle', x,y,radius,fill,stroke,sw}),
     path: (d, stroke, sw, fill = 'none', dash = []) => add({kind:'path', d,stroke,sw,fill,dash}),
@@ -39,6 +40,7 @@ export const escapeMarkup = value => String(value).replace(/[&<>"']/g, ch => ({
 
 export function toSVG({w,h,marks}, {fontNames = {}} = {}) {
   const render = {
+    bitmap: m => `<svg x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}" viewBox="${m.crop.join(' ')}"><image width="${m.image.naturalWidth}" height="${m.image.naturalHeight}" href="${m.image.src}"/></svg>`,
     rect: m => `<rect x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}" rx="${m.radius}" ${paint(m)}/>`,
     circle: m => `<circle cx="${m.x}" cy="${m.y}" r="${m.radius}" ${paint(m)}/>`,
     path: m => `<path d="${m.d}" ${paint(m)} stroke-linecap="round" stroke-linejoin="round"${m.dash.length ? ` stroke-dasharray="${m.dash.join(' ')}"` : ''}/>`,
@@ -69,7 +71,9 @@ export function paintContext(ctx,{w,h,marks}) {
       if(m.matrix)ctx.transform(...m.matrix);
       ctx.globalAlpha=m.opacity??1;
     }
-    if (m.kind === 'label') {
+    if(m.kind==='bitmap'){
+      ctx.drawImage(m.image,...m.crop,m.x,m.y,m.w,m.h);
+    }else if (m.kind === 'label') {
       ctx.textAlign = {start:'left',middle:'center',end:'right'}[m.anchor];
       ctx.font = labelFont(m);
       if(m.maxWidth){
@@ -77,7 +81,12 @@ export function paintContext(ctx,{w,h,marks}) {
         if(width>m.maxWidth)ctx.font=labelFont(m,m.size*m.maxWidth/width);
       }
       ctx.fillStyle = m.fill;
-      ctx.fillText(m.content,m.x,m.y);
+      if(m.reveal===undefined)ctx.fillText(m.content,m.x,m.y);
+      else{
+        const left=m.x-ctx.measureText(m.content).width*({start:0,middle:.5,end:1}[m.anchor]??0);
+        ctx.textAlign='left';
+        ctx.fillText(Array.from(m.content).slice(0,m.reveal).join(''),left,m.y);
+      }
     }else{
       const path = new Path2D(m.d);
       if (m.kind === 'rect') path.roundRect(m.x,m.y,m.w,m.h,m.radius);

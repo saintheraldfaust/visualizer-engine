@@ -1,8 +1,9 @@
 mod agent;
+mod assets;
 mod layers;
-mod local_scene;
 mod program;
 mod references;
+mod sequence;
 mod store;
 mod worker;
 
@@ -20,6 +21,7 @@ use tauri::{ipc::Channel, path::BaseDirectory, Manager, State};
 
 struct Studio {
     projects: PathBuf,
+    assets: PathBuf,
     runtime: PathBuf,
     creative: PathBuf,
     agents: PathBuf,
@@ -48,6 +50,21 @@ fn new_project(state: State<Studio>, name: String) -> StudioResult<Snapshot> {
 }
 
 const EXAMPLES: &[(&str, &str, &str)] = &[
+    (
+        "solar-system",
+        "The moving solar system",
+        include_str!("../../examples/solar-system.scene.json"),
+    ),
+    (
+        "gdp",
+        "What is GDP?",
+        include_str!("../../examples/gdp.scene.json"),
+    ),
+    (
+        "earth-mars",
+        "Earth vs Mars",
+        include_str!("../../examples/earth-mars.scene.json"),
+    ),
     (
         "shuffle",
         "Shuffle experiment",
@@ -176,13 +193,14 @@ fn import_brief(path: PathBuf, scene: Scene) -> StudioResult<Scene> {
     }
     let mut draft = serde_json::to_value(Scene::new_brief("imported-brief")).map_err(error)?;
     let current = serde_json::to_value(scene).map_err(error)?;
-    for key in ["environment", "durationSeconds", "aspect", "fps"] {
-        if key != "environment"
-            || matches!(
-                current[key].as_str(),
-                Some("arcade" | "workshop" | "exhibit")
-            )
-        {
+    for key in [
+        "environment",
+        "durationSeconds",
+        "aspect",
+        "fps",
+        "artifactStyle",
+    ] {
+        if key != "environment" || matches!(current[key].as_str(), Some("arcade" | "workshop")) {
             draft[key] = current[key].clone();
         }
     }
@@ -391,6 +409,9 @@ fn prepare_script(
     direction: String,
     references: Option<Vec<references::Reference>>,
     source: Option<(String, String)>,
+    environment: Option<String>,
+    artifact_style: Option<store::ArtifactStyle>,
+    assets: Option<Vec<assets::Asset>>,
 ) -> StudioResult<Snapshot> {
     if script.trim().is_empty() {
         return Err("Enter the script this shot should illustrate.".into());
@@ -402,7 +423,14 @@ fn prepare_script(
             return Err("This draft changed. Reopen it before generating.".into());
         }
         let mut scene = current.scene;
+        if let Some(items) = assets {
+            scene.assets = items;
+        }
+        scene.artifact_style = artifact_style.or(scene.artifact_style);
         scene.set_script(title, script, direction);
+        if let Some(choice) = environment {
+            scene.environment = choice;
+        }
         if let Some(references) = references {
             scene.brief.references = references;
         }
@@ -410,7 +438,12 @@ fn prepare_script(
     }
     let project = available_project(root, &title);
     let mut scene = Scene::new_brief(&project);
+    scene.assets = assets.unwrap_or_default();
+    scene.artifact_style = artifact_style;
     scene.set_script(title, script, direction);
+    if let Some(choice) = environment {
+        scene.environment = choice;
+    }
     scene.brief.references = references.unwrap_or_default();
     store::save(root, &project, scene, None)
 }
@@ -422,9 +455,21 @@ fn prepare_generation(
     direction: String,
     references: Option<Vec<references::Reference>>,
     source: Option<(String, String)>,
+    environment: Option<String>,
+    artifact_style: Option<store::ArtifactStyle>,
+    assets: Option<Vec<assets::Asset>>,
 ) -> StudioResult<Snapshot> {
     let _guard = state.write_lock.lock().map_err(error)?;
-    prepare_script(&state.projects, script, direction, references, source)
+    prepare_script(
+        &state.projects,
+        script,
+        direction,
+        references,
+        source,
+        environment,
+        artifact_style,
+        assets,
+    )
 }
 
 #[tauri::command]
@@ -453,12 +498,6 @@ async fn generate_shot(
     let source = store::open(&state.projects, &project)?;
     if source.revision != revision || !source.scene.is_brief() {
         return Err("This draft changed. Reopen it before generating.".into());
-    }
-    if let Some(scene) = local_scene::from_brief(&source.scene)? {
-        let _ = progress.send(json!({"stage":"local"}));
-        let _guard = state.write_lock.lock().map_err(error)?;
-        let saved = store::save(&state.projects, &project, scene, Some(&revision))?;
-        return Ok(json!({"snapshot":saved}));
     }
     let stop = Arc::new(AtomicBool::new(false));
     {
@@ -539,6 +578,7 @@ async fn run_codex(
     scene.validate()?;
     let creative = state.creative.clone();
     let agents = state.agents.clone();
+    let runtime = state.runtime.clone();
     let references = state.references.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let codex = worker::codex_executable()?;
@@ -553,6 +593,7 @@ async fn run_codex(
             }
         }));
         agent::commission(
+            Some(&runtime),
             &codex,
             &creative,
             &agents,
@@ -604,6 +645,8 @@ fn main() {
             let projects = data.join("projects");
             let creative = data.join("creative");
             let agents = data.join("agent-runs");
+            let assets = data.join("asset-library");
+            fs::create_dir_all(&assets)?;
             let jobs = data.join("export-jobs");
             let references = data.join("references");
             for path in [&projects, &creative, &agents, &jobs, &references] {
@@ -633,6 +676,7 @@ fn main() {
             }
             let runtime = app.path().resolve("runtime", BaseDirectory::Resource)?;
             app.manage(Studio {
+                assets,
                 projects,
                 runtime,
                 creative,
@@ -646,6 +690,9 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            assets::asset_library,
+            assets::resolve_asset,
+            assets::design_asset,
             projects,
             new_project,
             examples,
@@ -708,7 +755,17 @@ mod workflow_tests {
         };
         assert!(script.chars().count() > 5000);
         let direction = "Use a pixel display with tactile tiles.".to_owned();
-        let saved = prepare_script(&root, script.clone(), direction.clone(), None, None).unwrap();
+        let saved = prepare_script(
+            &root,
+            script.clone(),
+            direction.clone(),
+            None,
+            None,
+            None,
+            Some(store::ArtifactStyle::Flat),
+            None,
+        )
+        .unwrap();
         assert_eq!(saved.scene.activity, "brief");
         assert_eq!(saved.scene.environment, "arcade");
         assert_eq!(saved.scene.aspect, "9:16");
@@ -726,11 +783,28 @@ mod workflow_tests {
             "Keep a stable result frame.".into(),
             None,
             Some(retry.clone()),
+            None,
+            None,
+            None,
         )
         .unwrap();
+        assert_eq!(
+            updated.scene.artifact_style,
+            Some(store::ArtifactStyle::Flat)
+        );
         assert_eq!(updated.project, saved.project);
         assert_ne!(updated.revision, saved.revision);
-        assert!(prepare_script(&root, script, direction, None, Some(retry)).is_err());
+        assert!(prepare_script(
+            &root,
+            script,
+            direction,
+            None,
+            Some(retry),
+            None,
+            None,
+            None
+        )
+        .is_err());
         assert_eq!(store::list(&root).unwrap(), vec![saved.project]);
         fs::remove_dir_all(root).unwrap();
     }

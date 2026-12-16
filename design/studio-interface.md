@@ -12,12 +12,12 @@ The bottom toolbar creates elements at the center from the current playhead. The
 
 ## Application icon
 
-The [VI icon](../studio/src-tauri/icons/icon.png) uses white bitmap letters on a black rounded square. The [Swift generator](../studio/scripts/make-icon.swift) draws a compact variant at 16 pixels. Run these commands from the studio directory to regenerate the app assets.
+The [dot icon](../studio/src-tauri/icons/icon.png) uses a single white dot on a black rounded square. The [Swift generator](../studio/scripts/make-icon.swift) renders each native icon size. Run these commands from the studio directory to regenerate the app assets.
 
 ```sh
-swift scripts/make-icon.swift src-tauri/target/vi
-iconutil -c icns src-tauri/target/vi/VI.iconset -o src-tauri/icons/icon.icns
-cp src-tauri/target/vi/icon.png src-tauri/icons/icon.png
+swift scripts/make-icon.swift src-tauri/target/dot
+iconutil -c icns src-tauri/target/dot/Dot.iconset -o src-tauri/icons/icon.icns
+cp src-tauri/target/dot/icon.png src-tauri/icons/icon.png
 ```
 
 ## Design review
@@ -42,4 +42,4 @@ Shot settings open from the viewer toolbar. Commissioning, sending a brief, and 
 
 The first-run and new-project states lead with creating a project or writing a brief. Example projects are available through a deliberate copy action. See [the workflow](studio-workflow.md) for import, edit, save and export steps.
 
-Split Frame was drawn from two solid registration shapes. The app package uses raster images generated at native icon sizes.
+The app package includes a PNG and a macOS icon set.

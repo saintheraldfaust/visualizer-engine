@@ -109,6 +109,12 @@
       "date": "2026-12-15",
       "source": "owner feedback on the interbank study"
     },
+    "Player": {
+      "status": "confirmed",
+      "description": "Default to Arcade Model Lab Player. Blue Graph Paper shares the player layout. Keep reference artwork inside the display.",
+      "date": "2026-12-16",
+      "source": "Gravity review and H.F. Audio Systems reference"
+    },
     "UI1": {
       "status": "confirmed",
       "description": "Light Table \u2014 pale editorial workspace and a large viewing bay",
@@ -117,8 +123,8 @@
     },
     "UI2": {
       "status": "confirmed",
-      "description": "Split Frame \u2014 two interlocking shapes",
-      "date": "2026-12-15",
+      "description": "Single white dot on black",
+      "date": "2026-12-16",
       "source": "owner icon review"
     }
   },
@@ -127,6 +133,6 @@
     "B": "partially confirmed",
     "C": "partially confirmed",
     "D": "initial exemplars and rule confirmed",
-    "UI": "Light Table and Split Frame confirmed"
+    "UI": "Light Table and dot icon confirmed"
   }
 }

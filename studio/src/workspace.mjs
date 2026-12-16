@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id);
 const paths={
+  assets:'M3 3h7v7H3z M14 6.5l3.5-4 4 4-4 4z M3 21l4-7 4 7z M21 17.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0z',
   'new-toggle':'M12 4v16M4 12h16',
   'toggle-layers':'M2 8l10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5',
   files:'M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2z',

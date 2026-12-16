@@ -1,3 +1,6 @@
+import {simulationReady} from './simulation';
+import {portraitsReady} from './presenters.mjs';
+import {artworkFor} from './artwork.mjs';
 import {evaluate, studies} from '../../proofs/src/scene.mjs';
 import {evaluateProgram} from './program';
 import type {FrameRequest} from './contract';
@@ -7,7 +10,7 @@ import {acousticDuration, evaluateAcousticTerminal} from './acoustic-terminal.mj
 import {renderLayers} from './layer-render.mjs';
 
 const canvas = document.querySelector('canvas');
-window.prepareStage = Promise.all([
+window.prepareStage = Promise.all([simulationReady,portraitsReady,
   document.fonts.load('400 40px Anton','₦A'),
   document.fonts.load('700 40px Barlow','A₦声音振动'),
   document.fonts.load('400 40px SpaceMono','A'),
@@ -33,7 +36,7 @@ window.renderStudioFrame = ({scene, width, height, frame, fps, preview, alpha, i
   const render = {
     'shuffle-comparison':()=>evaluateComparison(width,height,sourceTime,scene.seed,scene.heading),
     'anc-explainer':()=>evaluateAcousticTerminal(width,height,sourceTime,scene.mismatch,scene.acoustic),
-    custom:()=>evaluateProgram(scene.program,scene.environment,width,height,sourceTime/8),
+    custom:()=>evaluateProgram(scene.program,scene.environment,width,height,sourceTime/8,scene.durationSeconds,artworkFor(scene),scene.assets),
   };
   const original=render[scene.activity]?.()??evaluate(config);
   const position=frame*fps.denominator/fps.numerator/scene.durationSeconds;

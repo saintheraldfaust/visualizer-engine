@@ -1,0 +1,159 @@
+{
+  "artifactStyle": "dimensional",
+  "schemaVersion": 1,
+  "activity": "custom",
+  "environment": "arcade",
+  "seed": 1709226,
+  "mismatch": 135,
+  "acoustic": {
+    "frequency": 2.0,
+    "noiseGain": 1.0,
+    "antiNoiseGain": 1.0
+  },
+  "lastWord": "METHOD.",
+  "heading": {
+    "portrait": [
+      "OUR SOLAR",
+      "SYSTEM MOVES"
+    ],
+    "landscape": [
+      "OUR SOLAR",
+      "SYSTEM",
+      "IN MOTION"
+    ]
+  },
+  "brief": {
+    "projectId": "solar-system",
+    "scriptSegmentId": "shot-01",
+    "narration": "Make a 30 seconds video of the sun moving through the Milky Way, with the planets moving with it. so its the solar system moving as one. let the sun have a glow and lava sprouts.\n",
+    "title": "The moving solar system"
+  },
+  "program": {
+    "title": "The Moving Solar System",
+    "presentation": "environment",
+    "portrait": [
+      {
+        "id": "system",
+        "kind": "solarSystem",
+        "role": "ink",
+        "x": 0.005,
+        "y": 0.008,
+        "width": 0.99,
+        "height": 0.984,
+        "size": 0,
+        "text": "",
+        "enter": 0,
+        "settle": 0,
+        "motion": "cut"
+      },
+      {
+        "id": "cue-a",
+        "kind": "cue",
+        "role": "ink",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0,
+        "size": 0.03,
+        "text": "Solar prominences",
+        "enter": 0.0,
+        "settle": 0.0,
+        "motion": "cut"
+      },
+      {
+        "id": "cue-b",
+        "kind": "cue",
+        "role": "ink",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0,
+        "size": 0.03,
+        "text": "Eight planets in orbit",
+        "enter": 0.22,
+        "settle": 0.22,
+        "motion": "cut"
+      },
+      {
+        "id": "cue-c",
+        "kind": "cue",
+        "role": "ink",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0,
+        "size": 0.03,
+        "text": "Through the Milky Way",
+        "enter": 0.46,
+        "settle": 0.46,
+        "motion": "cut"
+      }
+    ],
+    "landscape": [
+      {
+        "id": "system",
+        "kind": "solarSystem",
+        "role": "ink",
+        "x": 0.005,
+        "y": 0.008,
+        "width": 0.99,
+        "height": 0.984,
+        "size": 0,
+        "text": "",
+        "enter": 0,
+        "settle": 0,
+        "motion": "cut"
+      },
+      {
+        "id": "cue-a",
+        "kind": "cue",
+        "role": "ink",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0,
+        "size": 0.03,
+        "text": "Solar prominences",
+        "enter": 0.0,
+        "settle": 0.0,
+        "motion": "cut"
+      },
+      {
+        "id": "cue-b",
+        "kind": "cue",
+        "role": "ink",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0,
+        "size": 0.03,
+        "text": "Eight planets in orbit",
+        "enter": 0.22,
+        "settle": 0.22,
+        "motion": "cut"
+      },
+      {
+        "id": "cue-c",
+        "kind": "cue",
+        "role": "ink",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0,
+        "size": 0.03,
+        "text": "Through the Milky Way",
+        "enter": 0.46,
+        "settle": 0.46,
+        "motion": "cut"
+      }
+    ]
+  },
+  "durationSeconds": 30.0,
+  "aspect": "9:16",
+  "fps": {
+    "numerator": 30,
+    "denominator": 1
+  },
+  "resolution": 1080,
+  "directingNote": "The Sun and eight orbiting planets share one moving center. Sizes, distances and orbital periods are compressed for clarity."
+}

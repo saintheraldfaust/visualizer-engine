@@ -8,11 +8,17 @@
 
 | Environment | Ground / ink | Meaningful accents |
 |---|---|---|
-| Arcade | #FFDA20 / #201448 | #7423CB cluster indicator, with letter IDs on group tiles. |
-| Workshop | #D9F0FC / #132A43 | #1D52CE dashed air route, #A13622 solid internal route. |
+| Arcade Player | #151515 / #FFFBED | Blue #39A9FF, yellow #FFDA00, pink #FF4687. |
+| Graph Player | #F5FBFF / #0D2144 | Blue #125DC9, vermilion #B33500, magenta #AB1267. |
 | Transfer Relay | #000000 / #F8F4E6 | #FFDC22 marks the instruction ticket, rail endpoints and settlement sign. A hand-built bitmap glyph set carries the balances. |
 | Systems light | #F4F2E8 / #181E32 | #5932A3 instruction, #226142 settlement. |
 | Terminal | #F4D423 outer, #1D2525 receiver | Yellow noise, cyan opposing signal and white sum. Each trace has a name and shared axes. |
-| Quiet | #F8F2E6 / #201D1A | #A62C20 result. |
 
 Artwork is authored in sRGB. The opaque MP4 and ProRes pass through transfer conversion and BT.709 tags. Alpha delivery needs straight-alpha and input-color verification in the owner's Resolve timeline.
+
+## Player layout
+
+- Compose each illustration as a complete frame before timing its entrances. Use an 8 px grid, 40–48 px clear margins and a 48 px minimum gutter between a speaker and a diagram. Align text by visible edges and baselines.
+- Use a small numbered chapter, a short heading and one dominant action or quantity. Keep comparable figures the same size. Reserve Pixelify for short signage and use Barlow for quantities. Leave 16–24 px between a label and its value.
+- For a two-stage comparison, order the marks identically in both layouts. Start with an optional chapter and heading, then the first label and value, one arrow, the second label and value, and an optional result underline. Use type for each label and numeric value. Two illustrated objects can replace the two quantities. The player centers each pair and aligns the arrow with the values.
+- Use a 4 px separator, 8 px arrow or rule and 10 px emphasis line at the 1080 design scale. Keep 24 px clear around arrow endpoints. Draw the route as one gesture and settle the destination immediately after contact.

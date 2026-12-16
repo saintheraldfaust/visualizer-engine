@@ -8,10 +8,17 @@ export interface ContentBrief {
   narration: string;
 }
 
+export interface Asset {
+  kind:string; name:string; environment:string;
+  form:number; color:number; weight:number; detail:number; motion:number;
+  shapes:{paint:number;points:number[];geometry?:"polygon"|"curve"|"oval"|"box";part?:"body"|"eye"|"mouth"|"foot"|"hand"|"dial"}[];
+}
 export interface ShuffleScene {
+  assets?: Asset[];
   schemaVersion: 1;
   activity: 'shuffle' | 'shuffle-comparison' | 'bank' | 'voice' | 'anc' | 'anc-explainer' | 'custom' | 'text' | 'character' | 'network';
   environment: Environment;
+  artifactStyle?: 'flat'|'dimensional';
   seed: number;
   mismatch: number;
   acoustic?: {
@@ -43,7 +50,7 @@ export interface FrameRequest {
 
 export interface ProgramMark {
   id: string;
-  kind: 'rectangle'|'dot'|'type'|'line';
+  kind: 'rectangle'|'dot'|'type'|'line'|'cue'|'sprite'|'earth'|'mars'|'simulation'|'solarSystem'|'astronaut'|'speech'|'metric'|'artifact'|'arrow'|'connector'|'pointer'|'wave';
   role: 'ink'|'surface'|'accent'|'signal';
   x: number;
   y: number;
@@ -53,11 +60,13 @@ export interface ProgramMark {
   text: string;
   enter: number;
   settle: number;
-  motion: 'cut'|'slide'|'snap';
+  exit?: number;
+  motion: 'cut'|'slide'|'snap'|'orbit'|'fall'|'travel';
 }
 
 export interface Program {
   title: string;
+  presentation?: 'environment'|'reference';
   style?: ProgramStyle;
   portrait: ProgramMark[];
   landscape: ProgramMark[];

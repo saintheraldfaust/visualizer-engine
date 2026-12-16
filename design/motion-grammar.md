@@ -14,3 +14,7 @@
 Try 150–350 ms for a small move, 300–700 ms for a main move, and 0.8–1.5 s for reading holds. Review against real narration. Sound defaults to silent B-roll, with future mechanical ticks and guide audio on separate cue tracks. Lead with a measured glide, crisp arrival and stable hold. Keep one primary change per beat and a stable result frame. Arcade shuffle is the approved example. The stepped option remains a variant for suitable devices and beats.
 
 The proof frame clock is integer frame × denominator / numerator. Exports use an inclusive start and exclusive end, with seconds floored to whole frames. At 24000/1001, a two-second request produces 47 frames. An exact frame range should be available in the editor.
+
+## Gravity review · 16 December 2026
+
+A beat can include multiple simultaneous elements. Assemble related graphics together and move the subject continuously. In the gravity study the dropped ball accelerates as the satellite circles Earth. Display the full path immediately. Leave a stable final frame.

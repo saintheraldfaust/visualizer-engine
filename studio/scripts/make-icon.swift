@@ -3,7 +3,7 @@ import CoreGraphics
 import Foundation
 
 let output = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
-let iconset = output.appendingPathComponent("VI.iconset", isDirectory: true)
+let iconset = output.appendingPathComponent("Dot.iconset", isDirectory: true)
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
 
 func render(size: Int, at file: URL) throws {
@@ -28,39 +28,8 @@ func render(size: Int, at file: URL) throws {
         transform: nil
     ))
     context.fillPath()
-    // Draw each glyph on the device grid. Use a narrower V at 16 px.
-    let glyphs = size == 16 ? [
-        "##..##.#####",
-        "##..##.#####",
-        "##..##...#..",
-        "##..##...#..",
-        "##..##...#..",
-        ".####....#..",
-        ".####..#####",
-        "..##...#####"
-    ] : [
-        "##...##.#####",
-        "##...##.#####",
-        "##...##..###.",
-        "##...##..###.",
-        "##...##..###.",
-        "##...##..###.",
-        ".##.##...###.",
-        ".##.##...###.",
-        "..###...#####",
-        "..###...#####"
-    ]
-    let unit = CGFloat(32) / 16
-    let left = (32 - unit * CGFloat(glyphs[0].count)) / 2
-    let top = (32 - unit * CGFloat(glyphs.count)) / 2
-    context.setShouldAntialias(false)
     context.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
-    for (row, line) in glyphs.enumerated() {
-        for (column, pixel) in line.enumerated() where pixel == "#" {
-            context.fill(CGRect(x: left + CGFloat(column) * unit, y: top + CGFloat(row) * unit,
-                                width: unit, height: unit))
-        }
-    }
+    context.fillEllipse(in: CGRect(x: 10, y: 10, width: 12, height: 12))
     guard let image = context.makeImage(),
           let bytes = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
         throw CocoaError(.fileWriteUnknown)

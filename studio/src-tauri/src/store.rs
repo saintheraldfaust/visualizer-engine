@@ -74,6 +74,10 @@ impl Default for AcousticSettings {
 #[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Scene {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assets: Vec<crate::assets::Asset>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artifact_style: Option<ArtifactStyle>,
     pub schema_version: u32,
     pub activity: String,
     pub environment: String,
@@ -127,12 +131,21 @@ impl Default for Rate {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ArtifactStyle {
+    Flat,
+    Dimensional,
+}
+
 impl Default for Scene {
     fn default() -> Self {
         Self {
             schema_version: 1,
             activity: "shuffle".into(),
             environment: "arcade".into(),
+            artifact_style: None,
+            assets: Vec::new(),
             seed: 27,
             mismatch: default_phase(),
             acoustic: AcousticSettings::default(),
@@ -170,12 +183,85 @@ pub fn identifier(value: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
 }
 
+// Only interpret time as a delivery instruction in a request context. A
+// narrated event ("the ball drops in 4 seconds") has its own timing.
+pub fn requested_duration(text: &str) -> Option<f64> {
+    let lower = text.to_ascii_lowercase().replace(['-', '–'], " ");
+    let media = [
+        "video",
+        "animation",
+        "shot",
+        "clip",
+        "explainer",
+        "sequence",
+        "film",
+    ];
+    for line in lower.lines() {
+        let words: Vec<_> = line
+            .split_whitespace()
+            .map(|w| w.trim_matches(|c: char| !c.is_ascii_alphanumeric()))
+            .filter(|w| !w.is_empty())
+            .collect();
+        for (i, word) in words.iter().enumerate() {
+            let number = word.trim_end_matches(|c: char| c.is_ascii_alphabetic());
+            let n = if *word == "one" {
+                1.0
+            } else if let Ok(n) = number.parse::<f64>() {
+                n
+            } else {
+                continue;
+            };
+            let (unit, next) = if number.len() == word.len() || *word == "one" {
+                (words.get(i + 1).copied().unwrap_or(""), i + 2)
+            } else {
+                (&word[number.len()..], i + 1)
+            };
+            let seconds = match unit {
+                "min" | "mins" | "minute" | "minutes" => n * 60.0,
+                "s" | "sec" | "secs" | "second" | "seconds" => n,
+                _ => continue,
+            };
+            if !(3.0..=60.0).contains(&seconds) {
+                continue;
+            }
+            let before = &words[..i];
+            let request = before.iter().any(|w| {
+                media.contains(w)
+                    || matches!(
+                        *w,
+                        "explain"
+                            | "summarize"
+                            | "introduce"
+                            | "make"
+                            | "generate"
+                            | "create"
+                            | "produce"
+                    )
+            });
+            if words.get(next).is_some_and(|w| media.contains(w))
+                || matches!(
+                    before.last(),
+                    Some(&"duration" | &"runtime" | &"last" | &"lasting")
+                )
+                || (matches!(before.last(), Some(&"in" | &"for" | &"to")) && (request || i == 1))
+                || (request && words.get(next) == Some(&"long"))
+                || (i == 0 && next == words.len())
+            {
+                return Some(seconds);
+            }
+        }
+    }
+    None
+}
+
 impl Scene {
     pub fn new_brief(project: &str) -> Self {
         Self {
             schema_version: 1,
             activity: "brief".into(),
-            environment: "exhibit".into(),
+            environment: "arcade".into(),
+            artifact_style: None,
+            assets: Vec::new(),
             seed: 0,
             mismatch: default_phase(),
             acoustic: AcousticSettings::default(),
@@ -203,6 +289,12 @@ impl Scene {
     }
 
     pub fn set_script(&mut self, title: String, script: String, direction: String) {
+        // A structured duration below still takes precedence.
+        if let Some(seconds) =
+            requested_duration(&script).or_else(|| requested_duration(&direction))
+        {
+            self.duration_seconds = seconds;
+        }
         for line in script.lines().take(24) {
             let Some((field, value)) = line.trim().split_once(':') else {
                 continue;
@@ -245,17 +337,18 @@ impl Scene {
                 "target duration" | "duration" => {
                     let range = value.split(|c: char| !c.is_ascii_digit() && c != '.');
                     if let Some(duration) = range.filter_map(|n| n.parse::<f64>().ok()).last() {
-                        if (3.0..=30.0).contains(&duration) {
+                        if (3.0..=60.0).contains(&duration) {
                             self.duration_seconds = duration;
                         }
                     }
                 }
                 "environment" => match value.to_ascii_lowercase().as_str() {
                     "arcade experiment lab" => self.environment = "arcade".into(),
-                    "graph paper workshop" | "graph-paper workshop" => {
-                        self.environment = "workshop".into()
-                    }
-                    "quiet exhibit" => self.environment = "exhibit".into(),
+                    "graph paper workshop"
+                    | "graph-paper workshop"
+                    | "blue graph paper"
+                    | "graph paper" => self.environment = "workshop".into(),
+
                     _ => {}
                 },
                 _ => {}
@@ -280,6 +373,8 @@ impl Scene {
     pub fn attach_to_brief(mut self, source: &Scene) -> Self {
         if source.is_brief() {
             self.brief = source.brief.clone();
+            self.artifact_style = source.artifact_style.or(self.artifact_style);
+            self.assets = source.assets.clone();
             self.duration_seconds = source.duration_seconds;
             self.aspect = source.aspect.clone();
             self.fps = source.fps.clone();
@@ -289,6 +384,7 @@ impl Scene {
     }
 
     pub fn validate(&self) -> StudioResult<()> {
+        crate::assets::validate_selection(&self.assets)?;
         self.layer_edits.validate()?;
         references::validate(&self.brief.references)?;
         if self.schema_version != 1
@@ -347,13 +443,13 @@ impl Scene {
                 return Err("Use up to 60 characters of single-line text per ending line.".into());
             }
         }
-        if !(3.0..=30.0).contains(&self.duration_seconds)
+        if !(3.0..=60.0).contains(&self.duration_seconds)
             || !matches!(
                 (self.fps.numerator, self.fps.denominator),
                 (24 | 25 | 30 | 50 | 60, 1) | (24_000 | 30_000 | 60_000, 1001)
             )
         {
-            return Err("Choose a duration of 3–30 seconds and a supported frame rate.".into());
+            return Err("Choose a duration of 3–60 seconds and a supported frame rate.".into());
         }
         if !identifier(&self.brief.project_id) || !identifier(&self.brief.script_segment_id) {
             return Err("The source project or segment ID is invalid.".into());
@@ -589,6 +685,34 @@ mod example_tests {
     use super::*;
 
     #[test]
+    fn request_length_can_follow_the_subject() {
+        for (prompt, seconds) in [
+            ("Explain compounding in 30s.", 30.),
+            ("Make a video about rivers in one minute!", 60.),
+            ("A 12.5-second clip", 12.5),
+            ("Generate an animation lasting 15 secs.", 15.),
+        ] {
+            assert_eq!(requested_duration(prompt), Some(seconds));
+        }
+        for line in [
+            "The ball drops in 4 seconds.",
+            "24 hours in a day",
+            "An 80 second video",
+        ] {
+            assert_eq!(requested_duration(line), None);
+        }
+        let mut shot = Scene::new_brief("test");
+        shot.set_script("Test".into(), "An intro".into(), "Make it last 25s.".into());
+        assert_eq!(shot.duration_seconds, 25.);
+        shot.set_script(
+            "Test".into(),
+            "Explain sound in 15s.\nDuration: 20 seconds".into(),
+            String::new(),
+        );
+        assert_eq!(shot.duration_seconds, 20.);
+    }
+
+    #[test]
     fn launch_and_custom_packages_compile_with_authored_profiles() {
         let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../examples");
         for name in [
@@ -597,6 +721,8 @@ mod example_tests {
             "voice",
             "anc",
             "graphic-sequence",
+            "earth-mars",
+            "gdp",
             "text",
             "character",
             "network",

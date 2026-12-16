@@ -1,3 +1,5 @@
+import {assetStudio} from './assets.mjs';
+import {artworkFor} from '../worker/artwork.mjs';
 import {workspace,panel} from './workspace.mjs';
 import {Channel,invoke} from '@tauri-apps/api/core';
 import {open as choose,save as chooseSave} from '@tauri-apps/plugin-dialog';
@@ -17,9 +19,10 @@ const rate = () => draft.fps.numerator/draft.fps.denominator;
 const maxFrame = () => Math.max(0,Math.floor(draft.durationSeconds*rate()+1e-9)-1);
 const profile = () => draft.aspect==='9:16'?'portrait':'landscape';
 const time = f => (f/rate()).toFixed(2)+' s';
+const playerEnvironments={arcade:'Arcade Model Lab · Player',workshop:'Blue Graph Paper · Player'};
 const subjects = {
-  brief:{title:'Script brief',environments:{exhibit:'Quiet Exhibit',arcade:'Arcade Experiment Lab',workshop:'Graph-Paper Workshop'},beats:[]},
-  shuffle:{title:'Shuffle experiment', environments:{arcade:'Arcade Experiment Lab', workshop:'Graph-Paper Workshop', exhibit:'Quiet Exhibit'},
+  brief:{title:'Script brief',environments:playerEnvironments,beats:[]},
+  shuffle:{title:'Shuffle experiment', environments:playerEnvironments,
     beats:[['Playlist',0],['Shuffle',1.35],['Cluster',3.5],['Spread',5.8]]},
   'shuffle-comparison':{title:'Shuffle comparison',duration:22,environments:{arcade:'Arcade Experiment Lab'},
     beats:[['Playlist',0],['Random',4],['Listener',9],['Constrained',12],['Comparison',17]]},
@@ -30,21 +33,25 @@ const subjects = {
   text:{title:'Editorial typography', duration:5,environments:{editorial:'Editorial Stage'},beats:[['Words',0],['Highlight',1.2],['Color cut',2.8]]},
   character:{title:'Stickman reaction',duration:6,environments:{workshop:'Graph-Paper Workshop'},beats:[['Pose',0],['Listen',1.55],['React',2.86]]},
   network:{title:'Relationship map',environments:{'systems-light':'Systems Canvas'},beats:[['Gather',0],['Verify',.8],['Publish',1.6],['Dark plane',6]]},
-  custom:{title:'Custom composition', environments:{arcade:'Arcade Experiment Lab',workshop:'Graph-Paper Workshop',exhibit:'Quiet Exhibit'},beats:[['Opening',0],['Reveal',2],['Hold',6.5]]},
+  custom:{title:'Custom composition', environments:playerEnvironments,beats:[['Opening',0],['Reveal',2],['Hold',6.5]]},
   anc:{title:'Noise cancellation', environments:{terminal:'Public Information Terminal'},
     beats:[['Noise',0],['Oppose',1.5],['Mismatch',5]]},
   'anc-explainer':{title:'Acoustic test terminal',duration:acousticDuration,environments:{terminal:'Public Information Terminal'},
     beats:[['Incoming noise',0],['Anti-noise',4],['Interference',9],['Inside the earcup',14],['Ending',acousticEndingStart]]},
 };
 function studyControls(){
+  library.menus();
   const subject=subjects[draft.activity];
   $('composition-title').textContent=draft.activity==='custom'?draft.program.title:subject.title;
+  $('artwork-field').hidden=!['custom','brief'].includes(draft.activity);
+  $('artwork').value=artworkFor(draft);
   const environments=Object.entries(subject.environments);
   if(draft.activity==='bank' && !(draft.environment in subject.environments)) {
     const edition=draft.environment==='systems-light'?'Light':'Dark';
     environments.push([draft.environment,`Archived Systems Canvas · ${edition}`]);
   }
   $('environment').replaceChildren(...environments.map(([id,label])=>new Option(label,id)));
+  $('environment').value=draft.environment==='exhibit'?'arcade':draft.environment;
   for(const field of ['seed-field','heading-field','heading-hint']) $(field).hidden=!['shuffle','shuffle-comparison'].includes(draft.activity);
   $('commission-panel').hidden=!['shuffle','custom'].includes(draft.activity);
   $('alpha-option').disabled=draft.activity!=='shuffle';
@@ -61,16 +68,22 @@ function studyControls(){
     $('noise-gain').value=draft.acoustic?.noiseGain??1;
     $('anti-noise-gain').value=draft.acoustic?.antiNoiseGain??1;
   }
-  $('beats').replaceChildren(...subject.beats.map(([name,value],index)=>{
+  const readouts=draft.program?.[profile()]?.filter(mark=>mark.kind==='cue').sort((a,b)=>a.enter-b.enter);
+  const beats=readouts?.length?readouts.map((mark,index)=>{
+    const label=mark.exit==null?'Cue '+(index+1):
+      draft.program[profile()].some(m=>m.kind==='astronaut'&&m.enter===mark.enter)?'Presenter':'Graphic';
+    return [label,mark.enter*8];
+  }):subject.beats;
+  $('beats').replaceChildren(...beats.map(([name,value],index)=>{
     const button=document.createElement('button');
     const sourceDuration=subject.duration??8;
     const cueTime=value*draft.durationSeconds/sourceDuration;
     const tick=document.createElement('time');
     tick.textContent=cueTime.toFixed(1);
     button.append(tick,document.createTextNode(name));
-    button.title=name+' · '+cueTime.toFixed(2)+' s';
+    button.title=(readouts?.[index]?.text??name)+' · '+cueTime.toFixed(2)+' s';
     button.dataset.frame=Math.ceil(cueTime*rate());
-    button.style.flexGrow=(subject.beats[index+1]?.[1]??sourceDuration)-value;
+    button.style.flexGrow=(beats[index+1]?.[1]??sourceDuration)-value;
     button.onclick=()=>seek(Math.ceil(cueTime*rate()));
     return button;
   }));
@@ -80,6 +93,7 @@ const layerEditor=createLayerEditor({
   getScene:()=>draft,getFrame:()=>frame,getRate:rate,pause,seek,changed,
 });
 workspace(layerEditor);
+const library=assetStudio({scene:()=>draft,pause,changed});
 const undo=[],redo=[];
 let checkpoint;
 function historyButtons(){
@@ -129,7 +143,6 @@ function populate(reset=true){
     document.querySelector('[data-tool=move]').click();
   }
   studyControls();
-  $('environment').value=draft.environment;
   $('duration').value=draft.durationSeconds;
   $('fps').value=`${draft.fps.numerator}/${draft.fps.denominator}`;
   $('seed').value=draft.seed;
@@ -238,6 +251,7 @@ function setAspect(aspect){
   layerEditor.pending();
   $('fit').click();
   draft.aspect=aspect;
+  studyControls();
   refreshProfile();
   changed();
 }
@@ -467,6 +481,19 @@ function openScript(useCurrent=false){
   $('generate-title').textContent=generationSource?'Generate this shot':brief?'New shot from this script':'New shot';
   $('script').value=brief?.narration??'';
   $('direction').value=brief?.direction??'';
+  $('shot-artwork').value=brief?artworkFor(draft):'dimensional';
+  const mode=$('shot-environment');
+  const initial=brief&&draft.environment==='workshop'?'workshop':'arcade';
+  mode.value=initial;
+  let selected=false;
+  library.prepare(brief?draft:null);
+  mode.onchange=()=>{selected=true;library.menus();};
+  $('script').oninput=()=>{
+    if(selected)return;
+    const field=$('script').value.replaceAll('*','').match(/^\s*Environment:\s*(.+)$/im)?.[1];
+    mode.value=field?(/^(blue )?graph[ -]paper/i.test(field)?'workshop':'arcade'):initial;
+    library.menus();
+  };
   generateReferences.set(brief?.references);
   $('generate').textContent='Generate';
   $('codex-connection').hidden=false;
@@ -510,11 +537,11 @@ $('generate-form').onsubmit=async event=>{
   updateTime();
   const timer=setInterval(updateTime,1000);
   markRunStep(0,'Saving your script…');
-  let receivedTurn=false;
+  let receivedTurn=false,reviewing=false;
   try{
     const source=generationSource?[generationSource.project,generationSource.revision]:null;
     const references=generateReferences.get();
-    const saved=await invoke('prepare_generation',{script,direction,references,source});
+    const saved=await invoke('prepare_generation',{script,direction,references,source,assets:await library.selection(script+' '+direction),artifactStyle:$('shot-artwork').value,environment:$('shot-environment').value||null});
     generationSource=saved;
     await acceptProject(saved);
     $('generation-method').textContent='Build the shot';
@@ -522,11 +549,6 @@ $('generate-form').onsubmit=async event=>{
     const progress=new Channel();
     progress.onmessage=({stage,path,label})=>{
       switch(stage){
-        case 'local':
-          $('generation-method').textContent='Assemble the studio scene';
-          $('codex-connection').hidden=true;
-          markRunStep(2,'Checking and saving the local composition…');
-          break;
         case 'connecting':
           $('generation-method').textContent='Generate with Codex';
           markRunStep(1,'Opening the Codex connection…');
@@ -534,11 +556,20 @@ $('generate-form').onsubmit=async event=>{
           $('codex-path').textContent=path;
           $('stop-generation').disabled=false;
           break;
+        case 'proofing':
+          $('stop-generation').disabled=false;
+          markRunStep(2,'Rendering portrait and landscape frames for review…');
+          break;
+        case 'reviewing':
+          reviewing=true;
+          markRunStep(2,'Checking the draft against your brief…');
+          break;
         case 'request-sent':
           if(!receivedTurn)markRunStep(1,'Request handed to the CLI. Waiting for Codex to start.');
           break;
         case 'turn-started':
           receivedTurn=true;
+          if(reviewing){markRunStep(2,'Codex is reviewing the render and correcting the scene…');break;}
           markRunStep(1,references.length?'Codex is using the attached references to design the shot.':
             'Codex started the generation turn. Waiting for the drawing program.');
           break;
@@ -646,7 +677,13 @@ $('restore').onclick=async()=>{
   }catch(message){error(message);}
 };
 const controls={
-  environment:()=>{draft.environment=$('environment').value;},
+  artwork:()=>{draft.artifactStyle=$('artwork').value;},
+  environment:()=>{
+    const choice=$('environment').value;
+    draft.environment=choice;
+    library.menus();
+    if(draft.program)draft.program.presentation='environment';
+  },
   duration:()=>{draft.durationSeconds=Number($('duration').value);},
   fps:()=>{const [numerator,denominator]=$('fps').value.split('/').map(Number);draft.fps={numerator,denominator};},
   seed:()=>{draft.seed=Number($('seed').value);},
@@ -661,7 +698,7 @@ for(const [name,update] of Object.entries(controls)){
   $(name).addEventListener('change',()=>{
     if(!draft)return;
     update();
-    if(name==="duration")studyControls();
+    if(name==="duration"||name==="fps")studyControls();
     pause();
     changed();
   });
