@@ -58,6 +58,21 @@ export interface ProgramMark {
 
 export interface Program {
   title: string;
+  style?: ProgramStyle;
   portrait: ProgramMark[];
   landscape: ProgramMark[];
+}
+
+export interface ProgramStyle {
+  background: string;
+  ink: string;
+  surface: string;
+  accent: string;
+  signal: string;
+  gridColor: string;
+  texture: 'none'|'dots'|'grid';
+  displayFont: 'condensed'|'grotesk'|'pixel'|'mono';
+  detailFont: 'condensed'|'grotesk'|'pixel'|'mono';
+  cornerRadius: number;
+  outline: number;
 }

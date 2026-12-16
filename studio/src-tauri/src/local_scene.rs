@@ -2,7 +2,10 @@ use crate::store::{error, Scene, StudioResult};
 use serde_json::json;
 
 pub fn from_brief(scene: &Scene) -> StudioResult<Option<Scene>> {
-    if !scene.is_brief() || !scene.brief.direction.trim().is_empty() {
+    if !scene.is_brief()
+        || !scene.brief.direction.trim().is_empty()
+        || !scene.brief.references.is_empty()
+    {
         return Ok(None);
     }
     let script = scene.brief.narration.to_lowercase();

@@ -2,6 +2,7 @@ mod agent;
 mod layers;
 mod local_scene;
 mod program;
+mod references;
 mod store;
 mod worker;
 
@@ -22,6 +23,7 @@ struct Studio {
     runtime: PathBuf,
     creative: PathBuf,
     agents: PathBuf,
+    references: PathBuf,
     jobs: PathBuf,
     write_lock: Mutex<()>,
     preview: Arc<Mutex<Option<worker::Preview>>>,
@@ -202,7 +204,12 @@ fn import_brief(path: PathBuf, scene: Scene) -> StudioResult<Scene> {
 }
 
 #[tauri::command]
-async fn render_preview(state: State<'_, Studio>, scene: Scene, frame: u32, inspect: Option<bool>) -> StudioResult<Value> {
+async fn render_preview(
+    state: State<'_, Studio>,
+    scene: Scene,
+    frame: u32,
+    inspect: Option<bool>,
+) -> StudioResult<Value> {
     scene.require_composition()?;
     let preview = state.preview.clone();
     let runtime = state.runtime.clone();
@@ -382,6 +389,7 @@ fn prepare_script(
     root: &std::path::Path,
     script: String,
     direction: String,
+    references: Option<Vec<references::Reference>>,
     source: Option<(String, String)>,
 ) -> StudioResult<Snapshot> {
     if script.trim().is_empty() {
@@ -395,11 +403,15 @@ fn prepare_script(
         }
         let mut scene = current.scene;
         scene.set_script(title, script, direction);
+        if let Some(references) = references {
+            scene.brief.references = references;
+        }
         return store::save(root, &project, scene, Some(&revision));
     }
     let project = available_project(root, &title);
     let mut scene = Scene::new_brief(&project);
     scene.set_script(title, script, direction);
+    scene.brief.references = references.unwrap_or_default();
     store::save(root, &project, scene, None)
 }
 
@@ -408,10 +420,27 @@ fn prepare_generation(
     state: State<Studio>,
     script: String,
     direction: String,
+    references: Option<Vec<references::Reference>>,
     source: Option<(String, String)>,
 ) -> StudioResult<Snapshot> {
     let _guard = state.write_lock.lock().map_err(error)?;
-    prepare_script(&state.projects, script, direction, source)
+    prepare_script(&state.projects, script, direction, references, source)
+}
+
+#[tauri::command]
+async fn import_reference(
+    state: State<'_, Studio>,
+    upload: references::Upload,
+) -> StudioResult<references::Reference> {
+    let root = state.references.clone();
+    tauri::async_runtime::spawn_blocking(move || references::import(&root, upload))
+        .await
+        .map_err(error)?
+}
+
+#[tauri::command]
+fn reference_thumbnail(state: State<Studio>, id: String) -> StudioResult<String> {
+    references::thumbnail(&state.references, &id)
 }
 
 #[tauri::command]
@@ -510,6 +539,7 @@ async fn run_codex(
     scene.validate()?;
     let creative = state.creative.clone();
     let agents = state.agents.clone();
+    let references = state.references.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let codex = worker::codex_executable()?;
         if let Some(channel) = &progress {
@@ -522,7 +552,15 @@ async fn run_codex(
                 let _ = channel.send(json!({"stage":stage}));
             }
         }));
-        agent::commission(&codex, &creative, &agents, scene, &request, &feedback)
+        agent::commission(
+            &codex,
+            &creative,
+            &agents,
+            &references,
+            scene,
+            &request,
+            &feedback,
+        )
     })
     .await
     .map_err(error)?
@@ -531,15 +569,22 @@ async fn run_codex(
 #[tauri::command]
 async fn commission(
     state: State<'_, Studio>,
-    scene: Scene,
+    mut scene: Scene,
     request: String,
     confirmed: bool,
+    references: Option<Vec<references::Reference>>,
 ) -> StudioResult<Value> {
     if !confirmed {
         return Err("Review the brief before choosing to send it to Codex.".into());
     }
-    if request.chars().count() > 1500 || (request.trim().is_empty() && !scene.is_brief()) {
-        return Err("Enter an art direction request of 1–1,500 characters.".into());
+    if let Some(references) = references {
+        scene.brief.references = references;
+    }
+    if request.chars().count() > 1500 {
+        return Err("Keep the art direction request under 1,500 characters.".into());
+    }
+    if request.trim().is_empty() && !scene.is_brief() && scene.brief.references.is_empty() {
+        return Err("Enter a visual direction or add a reference image.".into());
     }
     run_codex(
         &state,
@@ -560,7 +605,8 @@ fn main() {
             let creative = data.join("creative");
             let agents = data.join("agent-runs");
             let jobs = data.join("export-jobs");
-            for path in [&projects, &creative, &agents, &jobs] {
+            let references = data.join("references");
+            for path in [&projects, &creative, &agents, &jobs, &references] {
                 fs::create_dir_all(path)?;
             }
             let baked = app.path().resolve("creative", BaseDirectory::Resource)?;
@@ -591,6 +637,7 @@ fn main() {
                 runtime,
                 creative,
                 agents,
+                references,
                 jobs,
                 write_lock: Mutex::new(()),
                 preview: Arc::new(Mutex::new(None)),
@@ -617,6 +664,8 @@ fn main() {
             cancel_export,
             creative_path,
             prepare_generation,
+            import_reference,
+            reference_thumbnail,
             codex_connection,
             generate_shot,
             stop_generation,
@@ -659,7 +708,7 @@ mod workflow_tests {
         };
         assert!(script.chars().count() > 5000);
         let direction = "Use a pixel display with tactile tiles.".to_owned();
-        let saved = prepare_script(&root, script.clone(), direction.clone(), None).unwrap();
+        let saved = prepare_script(&root, script.clone(), direction.clone(), None, None).unwrap();
         assert_eq!(saved.scene.activity, "brief");
         assert_eq!(saved.scene.environment, "arcade");
         assert_eq!(saved.scene.aspect, "9:16");
@@ -675,12 +724,13 @@ mod workflow_tests {
             &root,
             script.clone(),
             "Keep a stable result frame.".into(),
+            None,
             Some(retry.clone()),
         )
         .unwrap();
         assert_eq!(updated.project, saved.project);
         assert_ne!(updated.revision, saved.revision);
-        assert!(prepare_script(&root, script, direction, Some(retry)).is_err());
+        assert!(prepare_script(&root, script, direction, None, Some(retry)).is_err());
         assert_eq!(store::list(&root).unwrap(), vec![saved.project]);
         fs::remove_dir_all(root).unwrap();
     }

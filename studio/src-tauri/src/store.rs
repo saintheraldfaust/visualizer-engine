@@ -1,6 +1,8 @@
-use crate::program::Program;
 use crate::layers::LayerEdits;
+use crate::program::Program;
+use crate::references::{self, Reference};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::{
     fs,
     io::Write,
@@ -36,6 +38,8 @@ pub struct Brief {
     pub title: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub direction: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub references: Vec<Reference>,
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
@@ -145,6 +149,7 @@ impl Default for Scene {
                     .into(),
                 title: String::new(),
                 direction: String::new(),
+                references: Vec::new(),
             },
             duration_seconds: default_duration(),
             aspect: default_aspect(),
@@ -186,6 +191,7 @@ impl Scene {
                 narration: String::new(),
                 title: String::new(),
                 direction: String::new(),
+                references: Vec::new(),
             },
             program: None,
             duration_seconds: default_duration(),
@@ -284,6 +290,7 @@ impl Scene {
 
     pub fn validate(&self) -> StudioResult<()> {
         self.layer_edits.validate()?;
+        references::validate(&self.brief.references)?;
         if self.schema_version != 1
             || !matches!(
                 self.activity.as_str(),
@@ -425,6 +432,13 @@ pub fn unique_id(prefix: &str) -> String {
 
 pub fn error(e: impl std::fmt::Display) -> String {
     e.to_string()
+}
+
+pub fn sha256_hex(bytes: impl AsRef<[u8]>) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> StudioResult<T> {

@@ -34,6 +34,29 @@
             "title": {
               "type": "string"
             },
+            "style": {
+              "anyOf": [
+                { "type": "null" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "background": { "type": "string" },
+                    "ink": { "type": "string" },
+                    "surface": { "type": "string" },
+                    "accent": { "type": "string" },
+                    "signal": { "type": "string" },
+                    "gridColor": { "type": "string" },
+                    "texture": { "enum": ["none", "dots", "grid"], "type": "string" },
+                    "displayFont": { "enum": ["condensed", "grotesk", "pixel", "mono"], "type": "string" },
+                    "detailFont": { "enum": ["condensed", "grotesk", "pixel", "mono"], "type": "string" },
+                    "cornerRadius": { "type": "number", "minimum": 0, "maximum": 36 },
+                    "outline": { "type": "number", "minimum": 0, "maximum": 12 }
+                  },
+                  "required": ["background", "ink", "surface", "accent", "signal", "gridColor", "texture", "displayFont", "detailFont", "cornerRadius", "outline"]
+                }
+              ]
+            },
             "portrait": {
               "type": "array",
               "items": {
@@ -217,6 +240,7 @@
           },
           "required": [
             "title",
+            "style",
             "portrait",
             "landscape"
           ]

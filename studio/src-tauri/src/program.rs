@@ -6,8 +6,26 @@ use std::collections::BTreeSet;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Program {
     title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    style: Option<Style>,
     portrait: Vec<Mark>,
     landscape: Vec<Mark>,
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Style {
+    background: String,
+    ink: String,
+    surface: String,
+    accent: String,
+    signal: String,
+    grid_color: String,
+    texture: String,
+    display_font: String,
+    detail_font: String,
+    corner_radius: f64,
+    outline: f64,
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
@@ -35,6 +53,31 @@ impl Program {
     pub fn validate(&self) -> StudioResult<()> {
         if self.title.trim().is_empty() || self.title.chars().count() > 64 {
             return Err("Give the custom composition a short title.".into());
+        }
+        if let Some(style) = &self.style {
+            let colors = [
+                &style.background,
+                &style.ink,
+                &style.surface,
+                &style.accent,
+                &style.signal,
+                &style.grid_color,
+            ];
+            let is_color = |color: &String| {
+                color
+                    .strip_prefix('#')
+                    .is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|c| c.is_ascii_hexdigit()))
+            };
+            let is_font = |font: &str| matches!(font, "condensed" | "grotesk" | "pixel" | "mono");
+            if !colors.into_iter().all(is_color)
+                || !is_font(&style.display_font)
+                || !is_font(&style.detail_font)
+                || !matches!(style.texture.as_str(), "none" | "dots" | "grid")
+                || !(0.0..=36.0).contains(&style.corner_radius)
+                || !(0.0..=12.0).contains(&style.outline)
+            {
+                return Err("The generated reference style uses unsupported colors, type or shape settings.".into());
+            }
         }
         let mut orientations = Vec::new();
         for marks in [&self.portrait, &self.landscape] {
