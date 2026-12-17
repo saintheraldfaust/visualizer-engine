@@ -2,11 +2,11 @@ import svgpath from 'svgpath';
 
 // Local stage is 400 units high, with the floor at +190. One cycle is
 // two steps. Keep the planted shoe moving backwards relative to the hip.
-export function commuter(d,x,y,s,coat,cycles,energy,look,blink){
-  const dark='#161329',hair='#332855',skin='#ffad74',shade='#e26143',paper='#fff3cc',
-    jacket='#ff622e',fold='#be342b',gold='#ffcf32',pants='#5e58c8';
+export function commuter(d,x,y,s,wave,cycles,energy,look,blink,style='twists'){
+  const dark='#161329',hair='#393359',skin='#a04e37',shade='#672e2a',paper='#fff3cc',
+    orange='#ff622e',brick='#be342b',gold='#ffda16',pants='#5e58c8';
   const phase=cycles*2*Math.PI, swing=Math.sin(phase)*energy;
-  const bob=-Math.abs(swing)*7,reach=Math.sin(Math.PI*coat);
+  const bob=-Math.abs(swing)*7;
   function shape(data,fill,stroke=dark,width=4,angle=0,cx=0,cy=0,dx=0,dy=0){
     const p=svgpath(data).rotate(angle,cx,cy).translate(dx,dy).scale(s).translate(x,y).round(2);
     d.path(p.toString(),stroke,width*s,fill);
@@ -25,45 +25,78 @@ export function commuter(d,x,y,s,coat,cycles,energy,look,blink){
     const leg=`M${hip} ${41+bob} Q${knee} 104 ${foot} ${ankle}`;
     line(leg,dark,49);line(leg,side===1?hair:pants,39);
     shape('M-23 -12H12Q23 0 43 4Q56 10 50 27H-27Z',paper,dark,5,lift*21,0,0,foot,ankle);
-    shape('M-22 -9H8L22 3H-22Z',side===1?fold:jacket,'none',0,lift*21,0,0,foot,ankle);
+    shape('M-22 -9H8L22 3H-22Z',side===1?brick:orange,'none',0,lift*21,0,0,foot,ankle);
     shape('M-24 17H49','none',dark,4,lift*21,0,0,foot,ankle);
   }
-  function sleeve(side){
-    const a=side*(swing*49+reach*52)+side*12+(side===-1?96*Math.sin(2*Math.PI*coat):0);
-    const arm=(p,fill)=>shape(p,fill,dark,5,a,0,0,side*42,bob-21);
-    arm('M-13 68Q-25 97 -8 102Q19 109 16 77L10 66Z',skin);
-    arm('M-21 0Q-16 -21 4 -20Q24 -19 24 3L22 78H-23Z',coat>.38?side===1?fold:jacket:paper);
-    shape('M-22 63H21','none',dark,4,a,0,0,side*42,bob-21);
+  // Rotate each segment about its own joint. Passing through the wave
+  // always brings the hand back to rest before the first step.
+  const salute=Math.sin(Math.PI*wave);
+  const body=(p,c,edge=dark,w=5)=>shape(p,c,edge,w,0,0,0,0,bob);
+  const blue='#21baff',seam='#0777c1';
+  function arm(side){
+    const near=side<0,raise=near?salute:0;
+    const a=side*(swing*29-9)+raise*58;
+    const b=a-(near?12:11)+raise*(108+16*Math.sin(wave*4*Math.PI));
+    const sx=side*(near?43:47),sy=bob-17;
+    const ex=sx-40*Math.sin(a*Math.PI/180),ey=sy+40*Math.cos(a*Math.PI/180);
+    const hx=ex-47*Math.sin(b*Math.PI/180),hy=ey+47*Math.cos(b*Math.PI/180);
+    const forearm=`M${ex} ${ey}L${ex+(hx-ex)*.53} ${ey+(hy-ey)*.53}`;
+    line(forearm,dark,32);line(forearm,near?skin:shade,23);
+    shape('M-21 0Q-20 -20 0 -21Q21 -20 21 0L23 34H-23Z',near?blue:seam,dark,5,a,0,0,sx,sy);
+    shape('M-20 25H20','none',near?seam:'#084b8e',4,a,0,0,sx,sy);
+    // The socket and open grip rotate together, with the gap away from the wrist.
+    shape('M-17 15A23 23 0 1 1 17 15L8 6A10 10 0 1 0 -8 6Z',near?'#b85e40':skin,dark,4,b,0,0,hx,hy);
+    shape('M-16 -7Q-13 -15 -5 -16','none','#de8760',3,b,0,0,hx,hy);
   }
-  sleeve(1);
-  // The back panel swings around the shoulders before the lapel settles.
-  if(coat>.02)shape('M-47 -41Q-65 7 -110 65L41 74L60 -38Z',fold,dark,5,
-    35*(1-coat)+energy*(4+3*swing),-36,-35,-25*(1-coat),bob+65*(1-coat));
-  shape('M-47 -42Q-4 -61 41 -38L61 50Q4 69 -57 49Z',paper,dark,5,0,0,0,0,bob);
-  shape('M19 -37L40 -32L33 -18L47 22L37 36L22 27L26 -16Z',pants,dark,3,0,0,0,0,bob);
-  if(coat>.16){
-    const turn=24*(1-coat);
-    shape('M-48 -43L18 -49L41 -31L58 13L72 75Q1 92 -85 69L-56 -21Z',jacket,dark,5,turn,-41,-32,-69*(1-coat),bob+27*(1-coat));
-    shape('M-38 -35L10 -53L43 6L-20 -11L-9 -23Z',gold,dark,4,turn,-41,-32,-69*(1-coat),bob+27*(1-coat));
-    shape('M41 7L49 78M-15 27L-38 43','none',fold,5,turn,-41,-32,-69*(1-coat),bob+27*(1-coat));
-    if(coat>.85)for(const v of [19,45])oval(29,v+bob,5,5,dark);
+  arm(1);
+  body('M-49 -27Q-30 -45 -15 -43H26Q58 -41 58 -11L61 56Q16 69 -55 57Z',blue);
+  body('M-51 52L-44 -15L-20 28L-27 41L12 57Z',seam,'none',0);
+  body('M-46 47Q12 56 57 46','none',seam,3);
+  body('M-27 -38Q1 -5 36 -37','none',seam,7);
+  arm(-1);
+
+  // Three-quarter portrait. Keep the rims fixed while the pupils lead the turn.
+  const h=bob-3*salute;
+  const head=(p,c,edge=dark,w=5)=>shape(p,c,edge,w,0,0,0,0,h);
+  body('M-19 -76L-17 -37Q1 -20 25 -36L27 -68Z',shade);
+  head('M-60 -119Q-52 -172 11 -164Q71 -164 69 -111L64 -79Q59 -48 26 -44Q-13 -41 -42 -70Z',skin);
+  head('M-44 -77Q-25 -53 27 -50L50 -56Q37 -41 10 -45Q-30 -49 -44 -77Z',shade,'none',0);
+  const rim='#62528c';
+  if(style==='fade'){
+    head('M-50 -96Q-80 -153 -43 -165Q-6 -182 50 -166Q67 -161 63 -137L-25 -136L-34 -96Z',dark,rim,4);
+    head('M-60 -126Q-51 -111 -35 -116L-38 -96L-51 -94Z',hair,'none',0);
+    head('M-51 -141L-32 -149','none',hair,4);
+  }else if(style==='afro'){
+    head('M-53 -89C-83 -91 -94 -120 -85 -137Q-89 -163 -59 -173Q-45 -194 -17 -188Q7 -201 31 -186Q61 -190 73 -163Q91 -143 68 -127Q34 -143 -20 -132L-37 -92Z',dark,rim,4);
+    head('M-68 -143Q-67 -156 -52 -157Q-43 -174 -23 -170','none',hair,8);
+  }else if(style==='locs'){
+    head('M-55 -82Q-83 -165 -28 -170Q9 -192 57 -163L61 -138L-24 -132L-41 -88Z',dark,rim,4);
+    for(const path of ['M-56 -136Q-63 -92 -79 -83','M-40 -153Q-47 -101 -65 -75','M-21 -156Q-21 -123 -37 -115','M0 -169Q6 -140 -8 -132','M19 -164Q32 -145 19 -134','M39 -162Q57 -157 48 -136','M52 -156Q75 -154 68 -130']){
+      head(path,'none',rim,21);head(path,'none',dark,14);
+    }
+    head('M-71 -109l13 5M-68 -96l13 5','none',gold,5);
+  }else{
+    head('M-51 -82Q-82 -119 -55 -153Q-29 -187 33 -169Q68 -164 65 -131Q29 -145 -17 -133L-36 -93Z',dark,hair,3);
+    // Staggered, tapered twists break the crown silhouette.
+    const twists=[[-49,-117,-78,32],[-44,-136,-67,40],[-31,-147,-41,37],[-23,-151,-16,39],[-7,-153,-33,28],[3,-155,7,41],[15,-151,29,35],[29,-148,12,31],[41,-144,41,37],[53,-142,64,29],[53,-136,89,23],[-41,-134,15,30],[-20,-144,40,29],[2,-145,54,28],[26,-145,68,25]];
+    for(const rim of [true,false])for(const [a,b,r,len] of twists){
+      shape(`M-9 4Q-13 -9 -7 -14Q-9 -21 -5 ${6-len}Q-7 ${-len-4} 2 ${-len}Q7 ${3-len} 6 ${11-len}Q13 -9 9 4Z`,dark,rim?'#67579d':'none',rim?5:0,r,0,0,a,h+b);
+    }
+    head('M-55 -143l-11 -8M-34 -164l-4 -12M-4 -169l-4 -9M20 -161l5 -11M46 -153l9 -9M-28 -141l7 -9M8 -145l8 -5','none',hair,5);
   }
-  sleeve(-1);
-  const h=bob-4*reach;
-  function head(p,c,edge=dark,w=5){shape(p,c,edge,w,0,0,0,0,h);}
-  head('M-23 -75L-18 -39Q-6 -20 19 -37L24 -63Z',shade);
-  head('M-57 -119Q-51 -163 17 -158Q63 -159 66 -114L83 -99Q93 -89 69 -84Q66 -42 20 -45Q-31 -47 -47 -81Z',skin);
-  head('M-47 -68Q-87 -81 -78 -119Q-106 -162 -49 -174Q-29 -208 16 -183Q79 -202 86 -164Q93 -131 49 -128L5 -128Q-14 -125 -12 -87L-31 -74Z',dark,hair,4);
-  head('M-69 -145Q-54 -175 -22 -163Q-4 -185 29 -165Q49 -176 69 -158Q39 -162 20 -150Q-23 -160 -69 -145Z',hair,'none',0);
-  oval(-37,h-88,21,22,skin,dark,5);
-  line(`M-45 ${h-91}q9 -8 16 5`,shade,5);
-  const eye=h-103;
-  if(blink>.75)line(`M15 ${eye}h23`,dark,5);
-  else{
-    oval(28,eye,13,16*(1-blink),paper);
-    oval(31+look*6,eye,6,10*(1-blink),dark);
+  oval(-47,h-91,17,19,skin,dark,4);
+  head('M-54 -94Q-48 -101 -41 -90','none',shade,4);
+  head('M-15 -124Q-6 -130 6 -126M43 -126Q53 -131 61 -125','none',dark,5);
+  head('M30 -100L39 -86L30 -83','none',shade,4);
+  head('M15 -69Q32 -65 43 -73','none',dark,4);
+  head('M-49 -103L-23 -102M24 -104Q30 -108 36 -104','none',gold,7);
+  for(const [cx,r] of [[0,25],[54,21]]){
+    const cy=h-102;
+    if(blink>.8)line(`M${cx-10} ${cy}h20`,dark,4);
+    else{
+      oval(cx,cy,11,9*(1-blink),paper);
+      oval(cx+5*look,cy-salute,6,7.5*(1-blink),dark);
+    }
+    oval(cx,cy,r,24,'none',gold,6);
   }
-  line(`M13 ${eye-19}q11 -7 22 -3`,dark,5);
-  head('M35 -76Q48 -62 60 -78','none',dark,5);
-  oval(9,h-81,11,6,'#f6815a');
 }

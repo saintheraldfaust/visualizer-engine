@@ -1,6 +1,6 @@
 // Section start times in seconds. The serialized sketch and the timeline share this edit.
 export const sections=[
-  [0,'The creative thief'],[4,'Reference hunt'],[9,'Playback'],[13,'Attachment'],
+  [0,'The creative thief'],[4,'Reference hunt'],[9,'Playback'],[13,'Side B'],
   [18,'Look elsewhere'],[21,'Virtual pet'],[25,'Someone inside'],[30,'Game behaviour'],
   [36,'Extract the properties'],[41,'Mechanical assembly'],[45,'Meet Pip'],
   [49,'Dance'],[54,'Favourite song'],[59,'Three hours on repeat'],[65,'Analogical reasoning'],
@@ -8,7 +8,7 @@ export const sections=[
 ];
 const durationSeconds=84;
 function film(cuts){
-  const T=u*84,i=cuts.findLastIndex(v=>v<=T+1e-6),a=T-cuts[i];
+  const T=u*84,i=cuts.findLastIndex(v=>v<=T+1e-6),a=max(0,T-cuts[i]);
   const tall=H>W,s=min(W,H)/1080,Y=H/2;let X=W/2;
   const K='#111322',C='#fff3cc',YEL='#ffce21',P='#ff477e',M='#46e6bf',B='#73acff',V='#ad8cff';
   const txt=(v,x,y,h,c=C,w=914,font='Anton')=>send('label',v,x,y,h,c,font,'middle',w);
@@ -21,10 +21,6 @@ function film(cuts){
   const layer=(id,label)=>send('layer',id,label);
   const q=(t,len=.45)=>ease((a-t)/len),beat=sin(T*TAU*2);
   const pop=(t=.0)=>1+.08*sin(PI*q(t,.4));
-  const star=(x,y,r,c)=>path('M'+x+' '+(y-r)+'q0 '+r+' '+r+' '+r+'q-'+r+' 0 -'+r+' '+r+'q0 -'+r+' -'+r+' -'+r+'q'+r+' 0 '+r+' -'+r+'Z',c,0,c);
-  function heart(x,y,r,c){
-    path('M'+x+' '+(y+r*.8)+'c'+[-1.9*r,-1.3*r,-.5*r,-2.1*r,0,-1.35*r, .5*r,-.75*r,1.9*r,.05*r,0,1.35*r].join(' '),c,0,c);
-  }
   function tag(v,x,y,c,w=380){
     rect(x-w/2,y-48,w,96,c,22);
     txt(v,x,y+23,64,K,w-42);
@@ -57,15 +53,14 @@ function film(cuts){
       dot(hand,v,21,C,8);
     }
     at(x+dx*z,y+dy*z,z);
-    dot(0,-10,89,K);
+    dot(0,-10,89,K,4,C);
     path('M-73 -24Q-61 -82 0 -82','#555279',6);
     path('M-96 -17C-100 -144 100 -144 96 -17',K,24);
     path('M-96 -17C-100 -144 100 -144 96 -17',YEL,11);
     for(const side of [-1,1]){
       rect(side*91-17,-41,34,70,YEL,15,8);
       const h=side*32;
-      if(love)heart(h,-18,24,P);
-      else if(dance||sin(4*T)>.987)path('M'+(h-13)+' -11q13 -23 26 0',C,9);
+      if(love||dance||sin(4*T)>.987)path('M'+(h-13)+' -11q13 -23 26 0',C,9);
       else{
         dot(h,-18,16,C);
         dot(h+4*side*sin(2*T),-18,8,K);
@@ -89,7 +84,7 @@ function film(cuts){
     if(mode)pip(0,y+9*r,r*1.28,mode);
   }
   const objects=['tape','pet','pad'],names=['PLAYBACK','ATTACHMENT','BEHAVIOUR'],colors=[YEL,M,V];
-  layer('board','Systems Canvas');
+  layer('board','Assembly surface');
   at();
   const w=W/s/2,h=H/s/2;
   for(let x=-9;x<=9;x++)line(x*104,-h,x*104,h,'#202537',2);
@@ -98,87 +93,72 @@ function film(cuts){
     line(x-15,y,x+15,y,C,4);line(x,y-15,x,y+15,C,4);
   }
   layer('shot-'+i,'Shot '+(i+1));
-  const sub=tall?686:463,top=tall?-622:-392;
-  const headline=(v,c=C)=>{at();txt(v,0,top,85,c,tall?880:1400);};
-  const foot=(v,c=C)=>{at();txt(v,0,sub,90,c,tall?880:1400);};
-  at();
   if(i===0){
-    const d=q(.12,.38);
-    at(0,0,tall?1:.81);
+    at(0,0,tall?1:.85);
     txt('HOW TO',0,-322,124,C);
     rect(-471,-268,942,292,YEL,29);
     txt('STEAL AN IDEA',0,-31,230,K,862);
     if(a>.52)txt('WITHOUT',0,178,154,C);
     if(a>1.04)txt('STEALING IT.',0,380,190,P);
     if(a>1.49)line(-420,424, mix(-420,415,q(1.49)),384,M,16);
-    star(378,-387,58*d+7*beat*d,P);star(-378,-387,58*d,M);
   }else if(i===1){
-    headline('MUSIC PLAYERS');
     const j=a<2.25?0:1,age=a-j*2.25;
-    art(j?'disc':'tape',0,0,(tall?820:620)*pop(j*2.25),sin(age*2)*5);
-    foot(j?'02  /  CD':'01  /  CASSETTE',j?P:YEL);
+    art(j?'disc':'tape',0,0,830*pop(j*2.25),sin(age*2)*5);
   }else if(i===2){
-    headline('WHAT DO THEY DO?');
-    at(0,-25,pop());
     for(let n=-7;n<=7;n++){
-      const v=40+220*abs(sin(n*.46+T*5))*abs(cos(n*.13));
+      const v=40+255*abs(sin(n*.46+T*5))*abs(cos(n*.13));
       rect(n*59-20,-v,40,2*v,n===0?P:YEL,20);
     }
-    tag('PLAYBACK',0,tall?520:376,YEL,478);
   }else if(i===3){
-    headline('WHAT SHOULD I FEEL?');
-    art('tape',0,0,(tall?740:565)*(1-.27*q(1)),0);
-    const f=q(.85,.7);
-    if(f>0){
-      at(0,0,f*pop(1.5));
-      heart(0,0,286+beat*14,P);
-      star(-80,-113,38,C);
+    // A mix made for someone. Peel back one corner of the paper label.
+    at(0,0,1+.09*q(0,4));
+    art('tape',0,0,835);
+    const strip=q(.48,.49);
+    if(strip>0){
+      rect(-301,-225,602*strip,101,C,5);
+      if(strip===1){
+        path('M257 -124L301 -168V-124Z',YEL,0,YEL);
+        path('M257 -124V-168H301Z','#ddcca4',0,'#ddcca4');
+        txt('FOR JO  /  SIDE B',-14,-155,55,K,503,'SpaceMono');
+      }
     }
-    if(a>1)foot('ATTACHMENT',M);
+    for(const x of [-115,165])for(let j=0;j<3;j++){
+      const v=a*3+j*TAU/3;
+      dot(x+23*sin(v),39+23*cos(v),6,C);
+    }
   }else if(i===4){
-    at(0,0,tall?1:.88);
-    txt('LOOK',0,-48,282,C);
-    txt('ELSEWHERE.',0,189,210,M);
-    const x=mix(-378,380,q(.45,.85));
-    line(-402,300,x,300,P,19);path('M'+(x-53)+' 250l53 50-53 50',P,19);
+    const f=q(.58,.61);
+    art('tape',-W/s*f,0,790,-8*f);
+    art('pet',W/s*(1-f),0,744,8*(1-f));
   }else if(i===5){
-    headline('A VIRTUAL PET',M);
-    const z=(tall?770:526)*pop(),b=sin(a*3)*14;
+    const z=744*pop(),b=sin(a*3)*14;
     art('pet',0,b,z);
     pip(0,b,z/527*.68,'wave');
-    foot('TAMAGOTCHI',C);
   }else if(i===6){
     const r=q(.2,.85);
-    const z=mix(tall?770:526,3000,r);
+    const z=mix(744,3000,r);
     art('pet',0,0,z);
-    pip(0,0,mix((tall?770:526)/527*.68,2.53,r),'wave');
-    if(a>1.4){
-      at();heart(233,-290,65*pop(1.4),P);
-      txt('HELLO!',0,419,91,K,730,'Pixelify');
-    }
+    pip(0,0,mix(744/527*.68,2.53,r),'wave');
   }else if(i===7){
-    headline('INPUT',V);
-    const hit=sin(a*PI)>0;
-    at(0,0,tall?1:.73);
-    art('pad',0,-119,845,hit?-3:3);
-    dot(219,-176,29,hit?P:YEL,4);
-    route(0,118,0,310,q(.22),V);
-    tag(hit?'JUMP!':'LAND',0,387,V,408);
-    if(tall)foot('BEHAVIOUR',V);
+    const hit=max(0,sin(a*PI));
+    at(0,0,tall?1:.85);
+    art('pad',0,192,815,0);
+    dot(210,137,28,hit>.01?P:YEL,4);
+    pip(0,-156-hit*227,1.07,'wave');
   }else if(i===8){
     for(let n=0;n<3;n++){
-      const f=q(n*.96,.46);
+      const f=q(n*.96-.34,.46);
       if(!f)continue;
-      const y=(n-1)*(tall?395:294);
+      const y=(n-1)*(tall?353:292);
       at(0,y,1);
       art(objects[n],-302,0,(n===1?218:269)*f,6*(1-f));
       line(-145,0,-66,0,colors[n],9);
-      tag(names[n],mix(520,185,f),0,colors[n],508);
+      if(f>.55)tag(names[n],185,0,colors[n],508);
     }
   }else if(i===9){
     const lock=q(2.6,.55);
     for(let n=0;n<3;n++){
-      const x=(n-1)*313,y=tall?-494:-295;
+      const x=(n-1)*313,y=tall?-425:-308;
       route(x,y,0,0,q(.34+n*.47,.61),colors[n]);
       if(lock<.1)tag(names[n],x,y,colors[n],289);
     }
@@ -189,7 +169,7 @@ function film(cuts){
     }
     dot(0,0,128,K,23,C);dot(0,0,73,P,9,K);
     path('M-18 -35L35 0L-18 35Z',C,2,C);
-    if(a>2.6)player((tall?-141:-134)*lock,(tall?806:534)*lock,'wave','PIP');
+    if(a>2.6)player(-142*lock,735*lock,'wave','PIP');
   }else if(i===10||i===11||i===12||i===13||i===16){
     const end=i===16;
     const dance=i===11||end&&a>1.1;
@@ -204,39 +184,29 @@ function film(cuts){
       rect(-w,-h,2*w,2*h,C);
       for(let j=-13;j<=13;j++){
         const v=worried?10:20+abs(sin(T*6+j*.51))*88;
-        rect(j*47-15,(tall?466:307)-v,30,v,j%2?P:K,12);
+        rect(j*47-15,(worried?338:420)-v,30,v,j%2?P:K,12);
       }
-      txt(caption,0,tall?-436:-332,122,K,868,'Pixelify');
-      pip(0,tall?-32:-42,tall?2.52:1.65,mode);
+      txt(caption,0,-360,101,K,840,'Pixelify');
+      pip(0,-6,2.08,mode);
       at();
-      if(like)heart(276,tall?-306:-206,82*pop(1.3),P);
-      if(dance)for(const side of [-1,1])star(side*402,beat*143,48+beat*side*9,P);
-      txt(i===13?(worried?'YOU OKAY?':'SAME SONG'):i===12?(like?'PLAY IT AGAIN!':'HIS FAVOURITE'):'HE DANCES',0,tall?655:452,113,K);
+      if(worried)txt('You okay?',0,464,91,K,730,'Pixelify');
     }else{
-      const y=tall?-141:-134;
-      const width=tall?806:534;
+      const y=end?-173:-142;
+      const width=end?622:735;
       const jump=end&&a>2?abs(sin(T*TAU)):0;
       const dx=end&&a>2?sin(T*TAU)*54:0;
-      if(dance)for(const side of [-1,1])for(let n=0;n<3;n++){
-        const r=(a*.55+n/3)%1;
-        star(side*(tall?448:521)+25*sin(5*r),320-672*r,36*sin(PI*r),[M,YEL,P][n]);
-      }
       if(end&&a>2){
         for(const side of [-1,1]){
           const k=max(0,side*sin(T*TAU));
-          const px=side*(146+104*k),base=tall?538:425;
+          const px=side*(146+104*k),base=435;
           line(side*149+dx,base-168-76*jump,px,base-k*72,YEL,43);
           rect(px-65,base-22-k*72,130,61,P,29,9);
         }
       }
       X+=dx*s;
-      player(y-jump*(tall?77:62),width,mode,dance?'NOW PLAYING':'PIP');
+      player(y-jump*(tall?77:62),width,mode,dance?'NOW PLAYING':end?'PIP':'PIP / CONCEPT');
       X-=dx*s;
-      if(tall)headline(end?'DANCE LESSON 01':'MEET PIP');
-      if(tall||!end)foot(end?(a<2?'ONE, TWO…':'HE’S GOT IT.'):'PLAYER CONCEPT',YEL);
-      else{
-        at();tag('ONE',-604,beat*40,YEL,280);tag('TWO',604,-beat*40,P,280);
-      }
+
     }
   }else if(i===14){
     at(0,0,tall?1:.9);
@@ -245,17 +215,14 @@ function film(cuts){
     route(-352,231,352,342,q(.24,1.2),M);
     dot(-352,231,18,M);dot(352,342,18,M);
   }else{
-    headline('BORROW THE BEHAVIOUR',M);
-    const f=q(1,2.15);
-    const side=tall?0:476,b=tall?293:0;
-    const r=tall?290:398;
+    const f=q(.95,2.6);
+    const side=tall?0:482,b=tall?297:0;
+    const r=tall?397:532;
     art('pet',-side,-b,r);
     rect(side-r*.36,b-r*.29,r*.72,r*.58,C,40);
     art('mango',side,b,r);
     const px=mix(-side,side,f),py=mix(-b,b,f);
-    if(tall)line(0,-103,0,120,M,8);else line(-191,0,191,0,M,8);
-    heart(px,py,(tall?54:76)+93*sin(f*PI)+beat*5,P);
-    if(a>3.2)foot('KEEP YOUR OWN SHAPE',C);
+    pip(px,py,r*.00123+.67*sin(f*PI),f===1?'dance':'wave');
   }
 
 }
@@ -265,8 +232,8 @@ function layout(text){
 }
 const code='('+film.toString()+')('+JSON.stringify(sections.map(([time])=>time))+')';
 export const creativeThief={
-  schemaVersion:1,activity:'custom',environment:'systems-dark',artifactStyle:'flat',seed:42,
-  brief:{projectId:'creative-thief',scriptSegmentId:'pocket-player',title:'Creative thief · Pocket player',
+  schemaVersion:1,activity:'custom',environment:'arcade',artifactStyle:'flat',seed:42,
+  brief:{projectId:'creative-thief',scriptSegmentId:'pocket-player',title:'Creative Thief',
     narration:`Here's how to steal an idea without stealing an idea.
 
 If I'm having trouble coming up with an interesting design for a music player, the sensible thing to do would be to look at other music players. Which is usually quite helpful.

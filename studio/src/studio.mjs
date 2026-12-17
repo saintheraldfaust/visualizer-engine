@@ -1,4 +1,5 @@
-import {pocket,sampleRate} from '../worker/sound.mjs';
+import {soundLibrary} from './sound-library.mjs';
+import {track,sampleRate} from '../worker/sound.mjs';
 import {phoneReview} from '../worker/proof.mjs';
 import {assetStudio} from './assets.mjs';
 import {artworkFor} from '../worker/artwork.mjs';
@@ -18,6 +19,8 @@ const maxFrame = () => Math.max(0,Math.floor(draft.durationSeconds*rate()+1e-9)-
 const profile = () => draft.aspect==='9:16'?'portrait':'landscape';
 const time = f => (f/rate()).toFixed(2)+' s';
 const playerEnvironments={arcade:'Arcade Model Lab · Player',workshop:'Blue Graph Paper · Player'};
+const customPlayers={...playerEnvironments,crt:'Retro Computer',handheld:'Crystal Handheld',circuit:'Circuit Board'};
+$('shot-environment').replaceChildren(...Object.entries(customPlayers).map(([key,label])=>new Option(label,key)));
 const subjects = {
   brief:{title:'Script brief',environments:playerEnvironments,beats:[]},
   shuffle:{title:'Shuffle experiment', environments:playerEnvironments,
@@ -30,26 +33,26 @@ const subjects = {
     beats:[['Speak',0],['Air',.55],['Both paths',2.4],['Playback',5.2]]},
   text:{title:'Editorial typography', duration:5,environments:{editorial:'Editorial Stage'},beats:[['Words',0],['Highlight',1.2],['Color cut',2.8]]},
   character:{title:'Stickman reaction',duration:6,environments:{workshop:'Graph-Paper Workshop'},beats:[['Pose',0],['Listen',1.55],['React',2.86]]},
-  network:{title:'Relationship map',environments:{'systems-light':'Systems Canvas'},beats:[['Gather',0],['Verify',.8],['Publish',1.6],['Dark plane',6]]},
-  custom:{title:'Custom composition', environments:{...playerEnvironments,'systems-dark':'Systems Canvas · Dark'},beats:[['Opening',0],['Reveal',2],['Hold',6.5]]},
+  network:{title:'Relationship map',environments:{'systems-light':'Relationship map'},beats:[['Gather',0],['Verify',.8],['Publish',1.6],['Dark plane',6]]},
+  custom:{title:'Custom composition', environments:customPlayers,beats:[['Opening',0],['Reveal',2],['Hold',6.5]]},
   anc:{title:'Noise cancellation', environments:{terminal:'Public Information Terminal'},
     beats:[['Noise',0],['Oppose',1.5],['Mismatch',5]]},
   'anc-explainer':{title:'Acoustic test terminal',duration:acousticDuration,environments:{terminal:'Public Information Terminal'},
     beats:[['Incoming noise',0],['Anti-noise',4],['Interference',9],['Inside the earcup',14],['Ending',acousticEndingStart]]},
 };
 function studyControls(){
+  if(draft.activity==='custom'&&draft.environment==='systems-dark')draft.environment='arcade';
   library.menus();
   const subject=subjects[draft.activity];
   $('composition-title').textContent=draft.activity==='custom'?draft.program.title:subject.title;
+  $('sound-open').hidden=draft.activity!=='custom';
+  if(draft.activity==='custom')$('sound-open').textContent='Sounds · '+(draft.program.effects?.length??0);
   $('artwork-field').hidden=!['custom','brief'].includes(draft.activity);
   $('artwork').value=artworkFor(draft);
   const environments=Object.entries(subject.environments);
-  if(draft.activity==='custom'&&!draft.program.portrait.some(m=>m.kind==='sketch')){
-    environments.splice(environments.findIndex(([id])=>id==='systems-dark'),1);
-  }
   if(draft.activity==='bank' && !(draft.environment in subject.environments)) {
     const edition=draft.environment==='systems-light'?'Light':'Dark';
-    environments.push([draft.environment,`Archived Systems Canvas · ${edition}`]);
+    environments.push([draft.environment,`Archived Relationship map · ${edition}`]);
   }
   $('environment').replaceChildren(...environments.map(([id,label])=>new Option(label,id)));
   $('environment').value=draft.environment==='exhibit'?'arcade':draft.environment;
@@ -239,6 +242,9 @@ function changed(record=true,continuing=false){
   void show();
 }
 let audio,ident;
+soundLibrary({program:()=>draft.program,position:()=>frame/rate(),pause,
+  jump:t=>seek(Math.round(t*rate())),changed:()=>{changed();studyControls();},
+  context:()=>audio??=new AudioContext()});
 function pause(){
   ident?.stop();ident=null;
   playing=false;
@@ -267,15 +273,15 @@ function play(){
   if(playing){pause();void show();return;}
   if(!draft||draft.activity==='brief')return;
   if(frame===maxFrame())frame=0;
-  if(draft.program?.sound==='pocket'&&frame/rate()<2){
+  const samples=track(draft.program,frame/rate(),(maxFrame()+1)/rate());
+  if(samples.length){
     audio??=new AudioContext();
     void audio.resume();
-    const samples=pocket();
     ident=audio.createBufferSource();
     ident.buffer=audio.createBuffer(1,samples.length,sampleRate);
     ident.buffer.copyToChannel(samples,0);
     ident.connect(audio.destination);
-    ident.start(0,frame/rate());
+    ident.start();
   }
   const origin=performance.now()-1000*frame/rate();
   layerEditor.pending();
@@ -294,12 +300,13 @@ function mayReplace(){
   return !dirty || window.confirm('Open a different draft and discard unsaved changes?');
 }
 async function showProjects(){
-  const entries=await invoke('projects');
-  $('projects').replaceChildren(...entries.map(name=>{
+  const projects=await invoke('projects');
+  const entries=projects.map(p=>p.id??p);
+  $('projects').replaceChildren(...entries.map((name,i)=>{
     const button=document.createElement('button');
     button.type='button';
-    button.textContent=name;
-    button.title=name;
+    button.textContent=projects[i].title||name;
+    button.title=button.textContent;
     button.setAttribute('aria-current',name===snapshot?.project);
     button.onclick=async()=>{if(mayReplace())await openProject(name).catch(error);};
     return button;
@@ -502,29 +509,6 @@ async function refreshSource(manual=false){
 }
 setInterval(()=>void refreshSource(),900);
 
-$('show-examples').onclick=async()=>{
-  try{
-    const examples=await invoke('examples');
-    $('example-list').replaceChildren(...examples.map(({id,title})=>{
-      const button=document.createElement('button');
-      button.type='button';
-      button.textContent=title;
-      button.onclick=async()=>{
-        if(!mayReplace())return;
-        button.disabled=true;
-        try{
-          const project=await invoke('open_example',{id});
-          $('examples-dialog').close();
-          pause();
-          await acceptProject(project);
-        }catch(message){error(message);}
-        finally{button.disabled=false;}
-      };
-      return button;
-    }));
-    $('examples-dialog').showModal();
-  }catch(message){error(message);}
-};
 let phone=false;
 function phoneMode(on){
   phone=on;
@@ -688,9 +672,9 @@ document.addEventListener('keydown',event=>{
 try{
   const entries=await showProjects();
   const recent=localStorage.getItem('visualizer:last-project');
-  const example=await invoke('launch_example');
-  if(example){
-    await acceptProject(await invoke('open_example',{id:example}));
+  const launch=await invoke('launch_project');
+  if(entries.includes(launch)){
+    await openProject(launch);
     play();
   }else if(entries.length)await openProject(entries.includes(recent)?recent:entries[0]);
   else {

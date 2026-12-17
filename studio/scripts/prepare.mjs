@@ -1,3 +1,4 @@
+import {badIdeas} from '../examples/bad-ideas.mjs';
 import {creativeThief} from '../examples/creative-thief.mjs';
 import {clockStudy} from '../examples/clock-study.mjs';
 import {cp, mkdir, readFile, readdir, writeFile} from 'node:fs/promises';
@@ -12,6 +13,7 @@ const runtime = resolve(resources,'runtime');
 const creative = resolve(resources,'creative');
 const dist = resolve(dir,'dist');
 for (const path of [runtime, creative, dist]) await mkdir(path,{recursive:true});
+await writeFile(resolve(resources,'bad-ideas.scene.json'),JSON.stringify(badIdeas,null,2));
 await writeFile(resolve(resources,'creative-thief.scene.json'),JSON.stringify(creativeThief,null,2));
 await cp(resolve(dir,'worker/sound.mjs'),resolve(runtime,'sound.mjs'));
 await writeFile(resolve(resources,'clock-study.scene.json'),JSON.stringify(clockStudy,null,2));
@@ -30,6 +32,7 @@ await cp(resolve(dir,'worker/proof.mjs'),resolve(runtime,'proof.mjs'));
 await cp(resolve(dir,'worker/editorial.mjs'),resolve(runtime,'editorial.mjs'));
 await cp(resolve(dir,'node_modules/playwright-core'),resolve(runtime,'node_modules/playwright-core'),{recursive:true});
 await cp(resolve(root,'proofs/fonts'),resolve(runtime,'fonts'),{recursive:true});
+await cp(resolve(dir,'CREATIVE-BRIEF.md'),resolve(creative,'CREATIVE-BRIEF.md'));
 const docs=['visual-constitution.md','motion-grammar.md','typography-and-color.md','environment-catalog.md','owner-decisions.md','anti-ai-art-direction.md'];
 for (const doc of docs) {
   await cp(resolve(root,'design',doc),resolve(creative,doc));

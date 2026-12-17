@@ -1,5 +1,7 @@
 # Studio scene authoring
 
+Read [the session creative brief](CREATIVE-BRIEF.md) before creating or revising a film. Follow its defaults unless the user directs otherwise.
+
 Edit the project’s `scene.json` in your coding editor. Studio reloads valid saves and keeps revision history. An editable document stores content brief IDs, narration, environment, FPS, duration and independently authored profiles. See [examples](examples/) and the [TypeScript contract](worker/contract.ts). Export metadata carries the actual file, exact timing and the saved revision. You can save a portable scene JSON from the desktop.
 
 Supported launch activities are `shuffle`, `bank`, `voice` and `anc`. Each maps to a deterministic model and layout. The current contract covers seed and heading for shuffle, a light/dark plane for transfer, and the mismatch phase for the noise-cancellation comparison. Presentation time derives from the requested frame and rational FPS. Source activity time is scaled to the chosen editorial duration. Model values stay independent of timing.
@@ -20,7 +22,7 @@ Reference-guided custom programs include a `style` object. It supplies hex color
 
 ## Arcade display and moving marks
 
-Custom shots share an 872 × 1080 portrait display and a 1548 × 508 landscape display. Arcade Model Lab is the default. Blue Graph Paper uses a light display. Both render the same player around the artwork, including older reference programs. The player controls the background and grid. Reference colors need 4.5:1 contrast against the display or the renderer uses the default role color.
+Custom shots share an 872 × 1080 portrait display and a 1548 × 508 landscape display. Arcade Model Lab is the default. Retro Computer (`crt`), Crystal Handheld (`handheld`) and Circuit Board (`circuit`) share Arcade’s display geometry and dark-screen asset library. Blue Graph Paper uses a light display. Both render the same player around the artwork, including older reference programs. The player controls the background and grid. Reference colors need 4.5:1 contrast against the display or the renderer uses the default role color.
 
 A `sprite` stores eight slash-separated rows of eight digits in `text`. Indices 0–4 map to transparent, ink, surface, accent and signal. Square pixels fit inside the mark bounds.
 
@@ -34,11 +36,11 @@ The generator requests one opening line and one to four illustrations, each foll
 
 A mark with an optional `exit` is visible from `enter` up to but excluding `exit`. The exit must be later than the entrance and at or after `settle`. A mark without an exit retains its original behavior. Seeking, preview, layer selection and export use the same intervals.
 
-The [GDP example](examples/gdp.scene.json) switches at 5, 12.5, 17.5 and 25 seconds. Open **Examples → What is GDP?** to create an editable project.
+The [GDP example](examples/gdp.scene.json) switches at 5, 12.5, 17.5 and 25 seconds. Import its scene JSON to inspect the source.
 
 ## Illustrated comparisons
 
-The [Earth vs Mars example](examples/earth-mars.scene.json) uses six ten-second comparisons. Open it from Examples to create an editable project. The player supports durations from 3 to 600 seconds.
+The [Earth vs Mars example](examples/earth-mars.scene.json) uses six ten-second comparisons. Import its scene JSON to inspect the source. The player supports durations from 3 to 600 seconds.
 
 - `earth` and `mars` fit a rotating globe into the shorter dimension of the mark box. One Earth rotation takes 14 playback seconds. Mars spins more slowly in proportion to its sidereal period. The light direction stays fixed. In Dimensional mode, Earth uses [Natural Earth 1:110m land polygons](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson) bundled in `worker/land.json` without feature attributes. Mars has illustrative surface markings. Flat mode moves stepped cream clouds across a blue disk and dark terrain across an orange disk.
 - `astronaut` is the presenter slot. With no override it renders Beanie. Center a `speech` box above or beside the character. Only the latest speech mark is visible. Text wraps directly on the display. The subject color follows the current speech role.
@@ -104,7 +106,7 @@ Each layer has a unique ID and appears in the Studio inspector. Place sets the a
 
 The **Shorts** control selects portrait and caps the preview at 360 × 640 CSS pixels. On pause the inspector checks the bounds of visible program layers inside the player. It flags an empty display, a largest layer below 65% of both display dimensions, three or more substantial layers, or small standalone text. These are review hints. A bitmap can contain substantial empty space, and a busy group can occupy the whole screen. Inspect the actual phone proof as well.
 
-A sketch can draw the reusable commuter character at its current origin. Use `send('commuter', coat, cycles, effort, gaze, blink)`. The figure spans about 380 units vertically with feet at y = 190. Coat, effort and blink range from 0 to 1. Gaze goes from −1 to 1. One walking cycle takes two steps. Translate the figure 240 local units per cycle at full effort. Scale the travel time to the display width so the exit lands on the intended beat. See the clock study for the coat action and exit.
+Use `send('commuter', wave, cycles, energy, look, blink)` after placing the origin at the figure's centre. Allow 400 local units of height and 160 on either side. The floor sits at +186. Animate wave from 0 to 1 to raise and lower the open hand. Hold at either endpoint to walk. Advance 240 local units per two-step cycle at full energy. Energy and blink range from 0 to 1. Look ranges from −1 to 1. Choose `program.hair` once for both layouts. The options are `twists` (default), `fade`, `afro` and `locs`. Studio exposes this setting in Design for scripts that call the commuter.
 
 ## Illustrated props
 
@@ -127,6 +129,32 @@ For hinges, generate separate pieces with overlap at the joint. Register each pi
 
 ## Master timeline
 
-Use `systems-dark` with a sketch for a full-frame dark Systems Canvas. W and H span the entire output in design pixels. Use cue IDs beginning with `section-` and set each cue's text to its section name. Give both layouts matching cue times. Cue labels appear in the timeline and export menu. They do not draw text on Systems Canvas.
+Keep all artwork inside the selected player. W and H describe its inset display. Use cue IDs beginning with `section-` and set each cue's text to its section name. Give both layouts matching cue times. Section names appear in the timeline and export menu. Arcade shows elapsed time for these cues.
 
 See [Creative thief](examples/creative-thief.mjs) for a single 84-second program. Its section table drives both the sketch and the cue marks. Set `program.sound` to `pocket` for the short opening chime or omit the field for silence. Section renders keep the original frame positions and trim the sound to the selected interval.
+
+## Writing for the screen
+
+Start with the action and the spoken script. Remove a line if the image or the voice already says it. Keep titles, useful labels, numbers and dialogue that changes the scene. Avoid a question followed by its own answer, descriptions of visible actions and captions telling viewers how to feel. Read the remaining lines aloud in sequence. Preserve supplied dialogue and accessibility captions.
+
+Use IDs beginning with `section-` for navigation. Reserve ordinary cues for intentional on-screen copy. For a personal object, show a particular detail such as a name on a mixtape. Use highlights and symbols only when they communicate a change. Keep the ink, physical controls and translucent materials consistent with the Arcade cabinet.
+
+Measure against the current display's W and H. Fit the whole type block including ascenders and descenders. Check Arcade separately in both aspects, particularly when adapting a full-frame design.
+
+## Sound effects
+
+Set `program.effects` to an array of events. Each event needs `name` and `at` in seconds from the beginning of the master. For example, `{"at":2.25,"name":"bop","pitch":-3,"gain":0.5,"tail":1.4}`. Pitch ranges from −12 to 12 semitones, gain from 0 to 1 and tail from 0.25 to 2 times the base decay. The defaults are 0, 1 and 1. A program can have up to 512 events. Use absolute seconds when retiming.
+
+The seven families group sounds by gesture.
+
+| Family | Presets |
+| --- | --- |
+| Touch | key, cursor, hover, click |
+| Bounce | bop, bubble, spring, drop |
+| Motion | swipe, tuck, flick, ribbon |
+| Hardware | latch, dial, eject, switch |
+| Desk | ink, stamp, knock, paper |
+| Arcade | windup, rewind, coin, jump |
+| Melody | bloom, resolve, glass, boot |
+
+Place the attack on the visible contact. Leave pauses alone and save the longer sounds for a change in the story. The renderer synthesizes audio locally at 48 kHz. A range export preserves any tail crossing its first frame.

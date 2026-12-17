@@ -1,4 +1,5 @@
 import {drawing} from '../../proofs/src/drawing.mjs';
+import {isHardware,hardware} from './hardware';
 import {grid} from '../../proofs/src/shuffle.mjs';
 
 type Drawing = ReturnType<typeof drawing>;
@@ -27,7 +28,8 @@ export function readable(color:string,ground:string,fallback:string){
 // Coordinates in an authored program are local to the display, in both formats.
 export const displaySize=(tall:boolean)=>tall?[872,1080] as const:[1548,508] as const;
 
-export function cabinet(d:Drawing,title:string,progress:number,caption:string,id:string,graph:boolean){
+export function cabinet(d:Drawing,title:string,progress:number,caption:string,id:string,environment:string){
+  const graph=environment==='workshop';
   const black=graph?'#092046':'#101010';
   const paper=graph?'#cceaff':yellow,screen=graph?'#f5fbff':'#151515';
   const paint=graph?graphPaint:arcadePaint;
@@ -35,6 +37,11 @@ export function cabinet(d:Drawing,title:string,progress:number,caption:string,id
   const [x,y,w,h]=tall?[56,145,948,1598]:[118,70,1660,918];
   const pad=tall?38:56;
   const left=x+pad,top=y+(tall?122:112),[width,height]=displaySize(tall);
+  if(isHardware(environment)){
+    const view={left,top,width,height,screen,paint};
+    hardware(d,environment,title,progress,caption,id,view);
+    return view;
+  }
   const controls=top+height+(tall?40:34),bottom=y+h-pad;
   const button=tall?188:328,gap=tall?24:34;
   const panelX=left+button+gap,panelW=width-button-gap;

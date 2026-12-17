@@ -122,6 +122,11 @@ fn default_duration() -> f64 {
 fn default_aspect() -> String {
     "9:16".into()
 }
+impl Rate {
+    pub fn film() -> Self {
+        Self { numerator: 24, denominator: 1 }
+    }
+}
 impl Default for Rate {
     fn default() -> Self {
         Self {
@@ -422,7 +427,8 @@ impl Scene {
             return Err("This studio release supports version 1 study packages.".into());
         }
         let allowed_environment = match self.activity.as_str() {
-            "custom" if self.environment == "systems-dark" => true,
+            // Older saved sketches with systems-dark open in the Arcade player.
+            "custom" if matches!(self.environment.as_str(), "systems-dark" | "crt" | "handheld" | "circuit") => true,
             "brief" | "shuffle" | "custom" => {
                 matches!(self.environment.as_str(), "arcade" | "workshop" | "exhibit")
             }

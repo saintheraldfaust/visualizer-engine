@@ -1,5 +1,7 @@
 # Visualizer Engine Studio · 0.1
 
+Read [the session creative brief](CREATIVE-BRIEF.md) before creating or revising a film. Follow its defaults unless the user directs otherwise.
+
 A macOS motion graphics studio for coding agents. Author scenes in your editor and use Studio for live preview, visual edits, revisions and export.
 
 ## Launch
@@ -37,7 +39,7 @@ The [project workflow](../design/studio-workflow.md) explains the entry paths in
 
 ## Asset playground
 
-Open **Assets** to choose **Characters** or **Narrative**. The Arcade and Blue Graph Paper environments keep separate selections, draft histories and named versions. **Studio studies** restores the starting cards. Previous drafts remain under **Earlier designs**.
+Open **Assets** to choose **Characters** or **Narrative**. Retro Computer, Crystal Handheld and Circuit Board share Arcade’s dark display and asset selections. Blue Graph Paper keeps its own light-display assets. **Studio studies** restores the starting cards. Previous drafts remain under **Earlier designs**.
 
 **Beanie** floats inside the authored character box. **Glasses** keeps the sweater flush with the lower display edge. Both use transparent images packaged with the app. The photographs have fixed artwork and adjustable movement. **Arcade Cat** and **Invader** are editable game characters. Use **Preview together** to see a character and lettering at the same time. Scrub to inspect the animation.
 
@@ -47,8 +49,14 @@ Open **Assets** to choose **Characters** or **Narrative**. The Arcade and Blue G
 
 ## Shorts review
 
-Open **Examples → Problem finding · Clock sketches** and choose **Shorts**. This switches the shot to portrait and limits the preview to phone width. Pause or scrub to check subject size. The project proof command also creates a `phone.jpg` sheet with 360 × 640 frames and a `phone-review.txt` report. Review the action in each frame before reading the caption.
+Open **Projects → Problem Finding** and choose **Shorts**. This switches the shot to portrait and limits the preview to phone width. Pause or scrub to check subject size. The project proof command also creates a `phone.jpg` sheet with 360 × 640 frames and a `phone-review.txt` report. Review the action in each frame before reading the caption.
 
 ## Export a section
 
-Open **Examples → Creative thief · Pocket player** for an 84-second master with 17 sections. Select **Export → Whole video** for the complete edit. Choose a starting section and use **Through** to include consecutive sections, or choose **Custom frames** to enter exact bounds. Frame numbering starts at zero. The last displayed frame is included. The export record stores an exclusive `endFrame`. Selecting a range leaves the saved timeline unchanged.
+Open **Projects → Creative Thief** for an 84-second master with 17 sections. Select **Export → Whole video** for the complete edit. Choose a starting section and use **Through** to include consecutive sections, or choose **Custom frames** to enter exact bounds. Frame numbering starts at zero. The last displayed frame is included. The export record stores an exclusive `endFrame`. Selecting a range leaves the saved timeline unchanged.
+
+## Pocket sounds
+
+Open **Shot → Sounds** in a custom project. Select a sound to audition it, set pitch, tail and gain, then choose **Add at playhead**. Select a timeline event to update, remove or jump to it. Save a revision to export changes.
+
+Run `node scripts/sound-board.mjs` in the studio directory. Open `evidence/sounds/index.html` to audition the 28 effects offline, adjust pitch, gain and tail, or save a 24-bit WAV. Copy the event below the controls into `program.effects` and set `at` in seconds. **Projects → Have More Bad Ideas** includes a timed sound track.

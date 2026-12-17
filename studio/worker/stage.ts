@@ -1,4 +1,4 @@
-import {edgeContacts} from './proof.mjs';
+import {edgeContacts,copyReview} from './proof.mjs';
 import {simulationReady} from './simulation';
 import {propsReady} from './props.mjs';
 import {portraitsReady} from './presenters.mjs';
@@ -45,7 +45,12 @@ window.renderStudioFrame = ({scene, width, height, frame, fps, preview, alpha, i
   const result=renderLayers(original,canvas.getContext('2d',{alpha:true,colorSpace:'srgb'}),scene.layerEdits,scene.aspect,position,frame,inspect);
   paintCanvas(canvas,result.drawing);
   const image=canvas.toDataURL(preview ? 'image/jpeg' : 'image/png', .88).split(',')[1];
-  if(proof)return {image,parts:result.parts,contacts:proofContacts(original.marks)};
+  if(proof){
+    const labels=result.drawing.marks.filter(m=>m.kind==='label'&&
+      (m.layer?.startsWith('program/')||m.layer?.startsWith('cue-'))&&
+      !/^\d+:\d+\s+\/\s+\d+:\d+$/.test(m.content)).map(m=>m.content);
+    return {image,parts:result.parts,contacts:proofContacts(result.drawing.marks),copy:copyReview(labels)};
+  }
   return inspect?{image,parts:result.parts}:image;
 };
 
@@ -53,7 +58,22 @@ window.renderStudioFrame = ({scene, width, height, frame, fps, preview, alpha, i
 // or captions can mask edge contact. Keep playback and export free of readbacks.
 function proofContacts(marks){
   const contacts=[];
+  const type=canvas.getContext('2d');
   for(const mark of marks){
+    if(mark.kind==='label'&&mark.clip&&type){
+      const [x,y,w,h]=mark.clip;
+      type.font=labelFont(mark);
+      type.textAlign=mark.anchor==='middle'?'center':mark.anchor==='end'?'right':'left';
+      const width=type.measureText(mark.content).width;
+      if(mark.maxWidth&&width>mark.maxWidth)type.font=labelFont(mark,mark.size*mark.maxWidth/width);
+      const ink=type.measureText(mark.content);
+      const transform=new DOMMatrix(mark.matrix);
+      const corners=[-ink.actualBoundingBoxLeft,ink.actualBoundingBoxRight].flatMap(dx=>
+        [-ink.actualBoundingBoxAscent,ink.actualBoundingBoxDescent].map(dy=>
+          transform.transformPoint({x:mark.x+dx,y:mark.y+dy})));
+      if(corners.some(p=>p.x<x+6||p.y<y+6||p.x>x+w-6||p.y>y+h-6))
+        contacts.push('text at display edge · '+mark.content);
+    }
     if(mark.kind!=='bitmap'||!(mark.image instanceof HTMLCanvasElement))continue;
     contacts.push(...edgeContacts(mark.image));
     const ctx=mark.image.getContext('2d');

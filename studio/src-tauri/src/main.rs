@@ -29,8 +29,11 @@ struct Studio {
 }
 
 #[tauri::command]
-fn projects(state: State<Studio>) -> StudioResult<Vec<String>> {
-    store::list(&state.projects)
+fn projects(state: State<Studio>) -> StudioResult<Vec<Value>> {
+    Ok(store::list(&state.projects)?.into_iter().map(|id| {
+        let title = store::open(&state.projects, &id).map(|s| s.scene.brief.title).unwrap_or_default();
+        json!({"id":id,"title":title})
+    }).collect())
 }
 
 #[tauri::command]
@@ -61,7 +64,8 @@ fn starter_scene(
     scene.brief.title = title.to_string();
     scene.environment = environment;
     scene.assets = assets;
-    scene.artifact_style = Some(store::ArtifactStyle::Dimensional);
+    scene.artifact_style = Some(store::ArtifactStyle::Flat);
+    scene.fps = store::Rate::film();
     scene.activity = "custom".into();
     let mark = json!({"id":"title","kind":"metric","x":0.07,"y":0.3,"width":0.86,"height":0.4,
         "size":0.16,"text":title,"role":"accent","motion":"snap","enter":0,"settle":0.05});
@@ -72,107 +76,33 @@ fn starter_scene(
     Ok(scene)
 }
 
-const EXAMPLES: &[(&str, &str, &str)] = &[
-    (
-        "creative-thief",
-        "Creative thief · Pocket player",
-        include_str!("../resources/creative-thief.scene.json"),
-    ),
-    (
-        "clock-study",
-        "Problem finding · Clock sketches",
-        include_str!("../resources/clock-study.scene.json"),
-    ),
-    (
-        "solar-system",
-        "The moving solar system",
-        include_str!("../../examples/solar-system.scene.json"),
-    ),
-    (
-        "gdp",
-        "What is GDP?",
-        include_str!("../../examples/gdp.scene.json"),
-    ),
-    (
-        "earth-mars",
-        "Earth vs Mars",
-        include_str!("../../examples/earth-mars.scene.json"),
-    ),
-    (
-        "shuffle",
-        "Shuffle experiment",
-        include_str!("../../examples/shuffle.scene.json"),
-    ),
-    (
-        "bank",
-        "Interbank transfer",
-        include_str!("../../examples/bank.scene.json"),
-    ),
-    (
-        "voice",
-        "Recorded voice",
-        include_str!("../../examples/voice.scene.json"),
-    ),
-    (
-        "anc",
-        "Noise cancellation",
-        include_str!("../../examples/anc.scene.json"),
-    ),
-    (
-        "text",
-        "Editorial typography",
-        include_str!("../../examples/text.scene.json"),
-    ),
-    (
-        "character",
-        "Stickman reaction",
-        include_str!("../../examples/character.scene.json"),
-    ),
-    (
-        "network",
-        "Relationship map",
-        include_str!("../../examples/network.scene.json"),
-    ),
-    (
-        "graphic-sequence",
-        "Graphic sequence",
-        include_str!("../../examples/graphic-sequence.scene.json"),
-    ),
+const FILMS: &[&str] = &[
+    include_str!("../resources/bad-ideas.scene.json"),
+    include_str!("../resources/creative-thief.scene.json"),
+    include_str!("../resources/clock-study.scene.json"),
 ];
 
-#[tauri::command]
-fn launch_example() -> Option<String> {
-    let mut args = std::env::args().skip(1);
-    args.find(|arg| arg == "--example")?;
-    args.next()
-        .filter(|id| EXAMPLES.iter().any(|(key, _, _)| key == id))
-}
-
-#[tauri::command]
-fn examples() -> Vec<Value> {
-    EXAMPLES
-        .iter()
-        .map(|(id, title, _)| json!({"id":id,"title":title}))
-        .collect()
-}
-
-#[tauri::command]
-fn open_example(state: State<Studio>, id: String) -> StudioResult<Snapshot> {
-    let (_, _, source) = EXAMPLES
-        .iter()
-        .find(|(key, _, _)| *key == id)
-        .ok_or("That example is unavailable.")?;
-    let scene: Scene = serde_json::from_str(source).map_err(error)?;
-    scene.require_composition()?;
-    let _guard = state.write_lock.lock().map_err(error)?;
-    let base = format!("example-{id}");
-    let mut name = base.clone();
-    let mut number = 2;
-    while state.projects.join(&name).exists() {
-        name = format!("{base}-{number}");
-        number += 1;
+// Populate a fresh library once. Never replace an editor revision on launch.
+fn initialize_library(root: &std::path::Path) -> StudioResult<()> {
+    if !store::list(root)?.is_empty() {
+        return Ok(());
     }
-    store::save(&state.projects, &name, scene, None)
+    for body in FILMS {
+        let scene: Scene = serde_json::from_str(body).map_err(error)?;
+        scene.require_composition()?;
+        let id = scene.brief.project_id.clone();
+        if !root.join(&id).exists() {
+            source::create(root, &id, scene, None)?;
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn launch_project() -> Option<String> {
+    let mut args = std::env::args().skip(1);
+    args.find(|arg| arg == "--project")?;
+    args.next().filter(|id| identifier(id))
 }
 
 #[tauri::command]
@@ -241,7 +171,7 @@ fn import_brief(path: PathBuf, scene: Scene) -> StudioResult<Scene> {
         "fps",
         "artifactStyle",
     ] {
-        if key != "environment" || matches!(current[key].as_str(), Some("arcade" | "workshop")) {
+        if key != "environment" || matches!(current[key].as_str(), Some("arcade" | "workshop" | "crt" | "handheld" | "circuit")) {
             draft[key] = current[key].clone();
         }
     }
@@ -505,6 +435,7 @@ fn main() {
             fs::create_dir_all(&assets)?;
             let jobs = data.join("export-jobs");
             fs::create_dir_all(&projects)?;
+            initialize_library(&projects).map_err(std::io::Error::other)?;
             fs::create_dir_all(&jobs)?;
             let runtime = app.path().resolve("runtime", BaseDirectory::Resource)?;
             // Keep machine-specific paths out of shareable project folders.
@@ -524,9 +455,7 @@ fn main() {
             assets::resolve_asset,
             projects,
             new_project,
-            examples,
-            launch_example,
-            open_example,
+            launch_project,
             open_project,
             save_revision,
             project_revisions,
@@ -552,6 +481,15 @@ mod workflow_tests {
     use super::*;
 
     #[test]
+    fn circle_film_validates_sound_events() {
+        let scene: Scene = serde_json::from_str(include_str!("../resources/bad-ideas.scene.json")).unwrap();
+        scene.require_composition().unwrap();
+        let mut invalid = serde_json::to_value(scene).unwrap();
+        invalid["program"]["effects"][0]["gain"] = json!(2);
+        assert!(serde_json::from_value::<Scene>(invalid).unwrap().require_composition().is_err());
+    }
+
+    #[test]
     fn creative_thief_opens_as_one_long_composition() {
         let scene: Scene = serde_json::from_str(include_str!("../resources/creative-thief.scene.json")).unwrap();
         scene.require_composition().unwrap();
@@ -559,11 +497,25 @@ mod workflow_tests {
     }
 
     #[test]
-    fn clock_example_opens_and_rejects_a_second_script() {
-        let (_, _, source) = EXAMPLES
-            .iter()
-            .find(|(id, _, _)| *id == "clock-study")
-            .unwrap();
+    fn library_is_named_and_reopening_preserves_revisions() {
+        let root = std::env::temp_dir().join(store::unique_id("library"));
+        fs::create_dir_all(&root).unwrap();
+        initialize_library(&root).unwrap();
+        assert_eq!(store::list(&root).unwrap(), ["creative-thief", "have-more-bad-ideas", "problem-finding"]);
+        let before = store::open(&root, "creative-thief").unwrap();
+        initialize_library(&root).unwrap();
+        assert_eq!(before.revision, store::open(&root, "creative-thief").unwrap().revision);
+        for name in store::list(&root).unwrap() {
+            let source = root.join(name).join("source");
+            assert!(source.join("CREATIVE-BRIEF.md").is_file());
+            assert!(fs::read_to_string(source.join("AGENTS.md")).unwrap().contains("CREATIVE-BRIEF.md"));
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn clock_film_opens_and_rejects_a_second_script() {
+        let source = include_str!("../resources/clock-study.scene.json");
         let scene: Scene = serde_json::from_str(source).unwrap();
         scene.require_composition().unwrap();
         assert_eq!(scene.frames(), 720);
@@ -577,7 +529,7 @@ mod workflow_tests {
 
     #[test]
     fn starter_is_an_editable_composition_in_both_layouts() {
-        for environment in ["arcade", "workshop"] {
+        for environment in ["arcade", "workshop", "crt", "handheld", "circuit"] {
             let scene =
                 starter_scene("demo", "Monthly growth", environment.into(), vec![]).unwrap();
             scene.require_composition().unwrap();

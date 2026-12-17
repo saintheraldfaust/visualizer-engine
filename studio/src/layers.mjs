@@ -19,14 +19,23 @@ export function createLayerEditor({getScene,getFrame,getRate,pause,seek,changed}
   const collapsed=new Set();
   let settings=true;
   function tab(shot){
-    settings=shot||!current();
+    const program=scene()?.program;
+    const hasHair=program&&[...program.portrait,...program.landscape].some(m=>m.kind==='sketch'&&m.text?.includes('commuter'));
+    $('hair-field').hidden=!hasHair;
+    if(hasHair)$('hair').value=program.hair??'twists';
+    settings=shot||(!current()&&!hasHair);
     inspector.hidden=settings;
     $('inspector').hidden=!isOpen()||!settings;
-    $('design').disabled=!current();
+    $('design').disabled=!current()&&!hasHair;
     $('design').setAttribute('aria-pressed',!settings);
     $('toggle-settings').setAttribute('aria-pressed',settings);
     drawOutline();
   }
+  $('hair').onchange=()=>{
+    pause();
+    scene().program.hair=$('hair').value;
+    changed();
+  };
   $('design').onclick=()=>tab(false);
   $('toggle-settings').onclick=()=>tab(true);
   const scene=()=>getScene();

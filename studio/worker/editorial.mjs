@@ -1,4 +1,4 @@
-import {pocket,sampleRate} from './sound.mjs';
+import {track,sampleRate} from './sound.mjs';
 import {reviewFrames,phoneReview} from './proof.mjs';
 import {chromium} from 'playwright-core';
 import {access,readFile,rename,unlink,writeFile} from 'node:fs/promises';
@@ -73,7 +73,7 @@ async function renderExport(request) {
   const count=endFrame-startFrame;
   const isMov=codec!=='h264';
   const alpha=codec==='prores-alpha';
-  const sound=scene.program?.sound==='pocket';
+  const sound=scene.program?.sound==='pocket'||scene.program?.effects?.length;
   const partial=`${output}.${randomUUID()}.partial.${isMov?'mov':'mp4'}`;
   const pcm=partial+'.pcm';
   const {page,browser}=await openStage();
@@ -88,8 +88,7 @@ async function renderExport(request) {
     const audio=['-an'];
     if(sound){
       const hz=scene.fps.numerator/scene.fps.denominator;
-      const offset=Math.round(startFrame*sampleRate/hz);
-      const samples=pocket().subarray(offset,offset+Math.round(count*sampleRate/hz));
+      const samples=track(scene.program,startFrame/hz,endFrame/hz);
       if(samples.length){
         await writeFile(pcm,samples);
         audio.splice(0,1,'-f','f32le','-ar',String(sampleRate),'-ac','1','-i',pcm,
@@ -141,9 +140,9 @@ async function proof(scene,checkpoints){
     const frames=[],contacts=[],notes=[];
     for(const aspect of ['9:16','16:9']){
       for(const frame of samples){
-        const {image,contacts:edges,parts}=await draw(page,{scene:{...scene,aspect},frame,preview:true,proof:true,inspect:aspect==='9:16'});
+        const {image,contacts:edges,parts,copy}=await draw(page,{scene:{...scene,aspect},frame,preview:true,proof:true,inspect:aspect==='9:16'});
         if(parts){
-          const note=phoneReview(parts);
+          const note=[phoneReview(parts),copy].filter(Boolean).join(" · ");
           if(note)notes.push((frame*scene.fps.denominator/scene.fps.numerator).toFixed(2)+'s · '+note);
         }
         if(edges.length)contacts.push(`${aspect} at ${(frame*scene.fps.denominator/scene.fps.numerator).toFixed(2)}s ${edges.join(' + ')}`);

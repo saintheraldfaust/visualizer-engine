@@ -3,17 +3,43 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(rename_all = "lowercase")]
+enum Hair {
+    Twists,
+    Fade,
+    Afro,
+    Locs,
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Program {
     title: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    hair: Option<Hair>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     sound: Option<Sound>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    effects: Vec<Effect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     presentation: Option<Presentation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     style: Option<Style>,
     portrait: Vec<Mark>,
     landscape: Vec<Mark>,
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Effect {
+    name: String,
+    at: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pitch: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tail: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    gain: Option<f64>,
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
@@ -113,6 +139,18 @@ impl Program {
     }
 
     pub fn validate(&self) -> StudioResult<()> {
+        if self.effects.len() > 512 || self.effects.iter().any(|e| {
+            !matches!(e.name.as_str(), "bop" | "bubble" | "swipe" | "tuck" | "key" | "latch" |
+                "cursor" | "ink" | "windup" | "rewind" | "bloom" | "resolve" |
+                "hover" | "click" | "spring" | "drop" | "flick" | "ribbon" | "dial" |
+                "eject" | "switch" | "stamp" | "knock" | "paper" | "coin" | "jump" | "glass" | "boot")
+                || !(0.0..=600.0).contains(&e.at)
+                || !(-12.0..=12.0).contains(&e.pitch.unwrap_or(0.0))
+                || !(0.25..=2.0).contains(&e.tail.unwrap_or(1.0))
+                || !unit(e.gain.unwrap_or(1.0))
+        }) {
+            return Err("Check the effect name, start time, pitch, tail and gain. Use up to 512 effects.".into());
+        }
         if self.title.trim().is_empty() || self.title.chars().count() > 64 {
             return Err("Give the custom composition a short title.".into());
         }

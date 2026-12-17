@@ -136,13 +136,10 @@ dialog p{margin:9px 0 11px}
 .dialog-actions{justify-content:flex-end;margin-top:14px}
 #source-path{width:100%;user-select:all;font:12px ui-monospace,monospace;padding:9px;background:var(--wash)}
 #source-info,#workspace-location{overflow-wrap:anywhere}
-#example-list button{border-bottom:1px solid var(--soft-rule)}
 dialog{border-radius:14px;box-shadow:0 16px 50px #0002;user-select:text}
 dialog label{margin:12px 0}
 dialog h2{margin-bottom:12px}
 dialog button:not(.accent){background:var(--wash)}
-#example-list button{background:white}
-#example-list button:hover{background:var(--wash)}
 @media(max-width:1040px){.beats time{display:none}.beats button{text-align:center}.pair{gap:5px}#layer-properties section{padding:11px}}
 #alignment{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin-bottom:10px}
 #alignment button{padding:5px 0;background:var(--wash)}
@@ -206,3 +203,11 @@ dialog button:not(.accent){background:var(--wash)}
 
 .stage[data-phone=true] #picture{inset:0;margin:auto;width:min(360px,100%);height:min(640px,100%)}
 #phone-note{text-align:center;padding:6px 10px;color:var(--ink)}
+#sound-library{width:min(580px,95vw)}
+#sound-bank{display:grid;grid-template-columns:1.1fr repeat(4,1fr);align-items:center;gap:5px}
+#sound-bank strong{font-size:12px}
+#sound-bank button{padding:6px 3px;text-transform:capitalize}
+#sound-bank button[aria-pressed=true]{background:#6328bd;color:white}
+#sound-controls label{display:grid;grid-template-columns:54px 1fr 56px;align-items:center;gap:12px;text-transform:capitalize}
+#sound-controls output{font-variant-numeric:tabular-nums;text-align:right;text-transform:none}
+#sound-open{margin-top:8px;width:100%}

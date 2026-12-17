@@ -9,7 +9,6 @@
     <button id="assets">Assets</button>
     <button id="files">Projects</button>
     <button id="source" hidden>Source</button>
-    <button id="show-examples" aria-label="Examples…">Examples</button>
     <button id="focus" title="Toggle panels (⌘⇧&#92;)">Panels</button>
   </nav>
   <aside class="library">
@@ -93,6 +92,7 @@
     <div id="inspector" class="inspector" hidden>
       <h2>Shot settings</h2>
     <label>Environment<select id="environment"></select></label>
+    <button id="sound-open" hidden>Sounds…</button>
     <details id="shot-library"><summary>Library assets</summary><p>Replaces matching elements already in the shot.</p><div id="shot-designs"></div></details>
     <label id="artwork-field">Object style<select id="artwork"><option value="dimensional">Dimensional</option><option value="flat">Flat</option></select></label>
     <div class="pair">
@@ -113,6 +113,10 @@
     <p id="heading-hint" class="hint">Each orientation has its own heading.</p>
     </div>
     <div id="layer-inspector" class="inspector" hidden>
+    <label id="hair-field" hidden>Commuter hair<select id="hair">
+      <option value="twists">Short twists</option><option value="fade">Low fade</option>
+      <option value="afro">Round afro</option><option value="locs">Locs</option>
+    </select></label>
     <div id="layer-properties" hidden>
       <div class="layer-selection"><strong id="layer-name"></strong><button id="layer-parent" type="button" hidden>Select group</button></div>
       <p id="layer-frame-only" class="hint" hidden>This drawing is editable at the current frame.</p>
@@ -206,6 +210,21 @@
   <p class="hint" id="source-info" role="status"></p>
   <div class="dialog-actions"><button id="close-source">Close</button><button id="reload-source">Reload source</button><button class="accent" id="open-source">Open folder</button></div>
 </dialog>
+<dialog id="sound-library" aria-labelledby="sounds-heading">
+  <h2 id="sounds-heading">Pocket Sounds</h2>
+  <p class="hint" id="sound-position"></p>
+  <div id="sound-bank"></div>
+  <div id="sound-controls"></div>
+  <div class="dialog-actions">
+    <button id="sound-hear">Replay</button><button id="sound-reset">Reset</button>
+    <button class="accent" id="sound-add">Add at playhead</button>
+  </div>
+  <label>On this timeline<select id="sound-list"></select></label>
+  <div class="dialog-actions">
+    <button id="sound-go">Go to</button><button id="sound-update">Update</button>
+    <button id="sound-delete">Remove</button><button id="sound-close">Done</button>
+  </div>
+</dialog>
 <dialog id="delivery" aria-labelledby="delivery-title">
   <form method="dialog">
     <h2 id="delivery-title">Export video</h2>
@@ -221,11 +240,5 @@
     <label>Resolution<select id="resolution"><option value="1080">1080 short side</option><option value="2160">2160 short side · 4K</option></select></label>
     <div class="dialog-actions"><button value="cancel" formnovalidate>Cancel</button><button class="accent" value="save">Choose folder…</button></div>
   </form>
-</dialog>
-<dialog id="examples-dialog" aria-labelledby="examples-heading">
-  <h2 id="examples-heading">Example projects</h2>
-  <p>Open an editable copy in its own project.</p>
-  <div id="example-list" class="projects"></div>
-  <form method="dialog" class="dialog-actions"><button>Close</button></form>
 </dialog>
 <script src="studio.js" type="module"></script></body></html>

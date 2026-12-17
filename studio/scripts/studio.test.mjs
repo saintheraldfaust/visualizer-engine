@@ -45,7 +45,7 @@ test('the layer editor can edit different beats, add keyframes, and reopen a sav
       window.lastPreview=null;
       window.__TAURI_INTERNALS__={invoke:async (command,args)=>{
         switch(command){
-          case 'launch_example':return null;
+          case 'launch_project':return null;
           case 'projects':return [saved.project];
           case 'open_project':return saved;
           case 'project_source':return null;
@@ -145,7 +145,7 @@ test('project source opens in the editor and reloads without losing visual edits
       let project;
       window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
         switch(command){
-          case 'launch_example':return null;
+          case 'launch_project':return null;
           case 'projects':return project?['demo']:[];
           case 'asset_library':return [];
           case 'new_project':return project={project:'demo',revision:'r-1',scene:shot};
@@ -167,8 +167,12 @@ test('project source opens in the editor and reloads without losing visual edits
     },shot);
     await page.route('http://studio.test/**',route=>route.fulfill({path:fileURLToPath(new URL('../dist/'+(new URL(route.request().url()).pathname.slice(1)||'index.html'),import.meta.url))}));
     await page.goto('http://studio.test/');
+    const players=['arcade','workshop','crt','handheld','circuit'];
+    const options=selector=>page.locator(selector+' option').evaluateAll(items=>items.map(item=>item.value));
+    assert.deepEqual(await options('#shot-environment'),players);
     await page.fill('#project-name','Demo');
     await page.click('#create-project');
+    assert.deepEqual(await options('#environment'),players);
     await page.selectOption('#editor','Cursor');
     await page.click('#open-source');
     assert.deepEqual(await page.evaluate(()=>window.opened),{project:'demo',editor:'Cursor'});
@@ -310,7 +314,7 @@ test('canvas and tree share selection across real rendered frames, drag history 
    if(!r.ok)throw Error(r.error);
    return r.value;
   });
-  await page.addInitScript(scene=>{window.__TAURI_INTERNALS__={invoke:async (c,a)=>c==='launch_example'?null:c==='projects'?['noise']:c==='open_project'?{project:'noise',scene,revision:'1'}:c==='render_preview'?window.render(a):c==='project_source'?null:['1']};},scene);
+  await page.addInitScript(scene=>{window.__TAURI_INTERNALS__={invoke:async (c,a)=>c==='launch_project'?null:c==='projects'?['noise']:c==='open_project'?{project:'noise',scene,revision:'1'}:c==='render_preview'?window.render(a):c==='project_source'?null:['1']};},scene);
   await page.route('http://studio.test/**',route=>route.fulfill({path:fileURLToPath(new URL('../dist/'+(new URL(route.request().url()).pathname.slice(1)||'index.html'),import.meta.url))}));
   await page.goto('http://studio.test/');
   await page.locator('#beats button').last().click();
@@ -472,7 +476,7 @@ test('asset playground keeps experiments separate from named designs and embeds 
           window.actions.push({command,args:structuredClone(args)});
           const library=JSON.parse(localStorage.getItem('test-library')||'[]');
           switch(command){
-            case 'launch_example':return null;
+            case 'launch_project':return null;
             case 'projects':return ['comparison'];
             case 'open_project':return {project:'comparison',revision:'r-1',scene:shot};
             case 'project_revisions':return ['r-1'];
@@ -792,9 +796,32 @@ test('clock sketches retain the player and replay the employee exit in both layo
         assert.ok(result.value.parts.some(p=>p.id==='cabinet'));
         assert.ok(result.value.parts.some(p=>p.id==='program/'+layer));
       }
+      const lit=await at(aspect,13);
+      const beam=lit.value.parts.find(p=>p.id==='program/lamp');
+      // Normalized lower edges of the two Arcade display cutouts.
+      assert.ok(beam.bounds[3]>=(aspect==='9:16'?.70:.638));
       const actor=await at(aspect,21.6);
+      assert.notEqual(actor.value.image,(await at(aspect,21)).value.image);
+      assert.equal(actor.value.image,(await at(aspect,21.6)).value.image);
       const bounds=actor.value.parts.find(p=>p.id==='program/employee').bounds;
       assert.ok((bounds[3]-bounds[1])*(aspect==='9:16'?1920/1080:1080/508)>.75);
+      const legacy=await at(aspect,21.6,{...clockStudy,environment:'systems-dark'});
+      assert.equal(legacy.value.image,actor.value.image);
+      const cabinets=new Set([actor.value.image]);
+      for(const environment of ['crt','handheld','circuit']){
+        const result=await at(aspect,21.6,{...clockStudy,environment});
+        assert.ok(result.ok,result.error);
+        assert.deepEqual(result.value.parts.find(p=>p.id==='program/employee').bounds,bounds);
+        cabinets.add(result.value.image);
+      }
+      assert.equal(cabinets.size,4);
+      const styles=new Set([actor.value.image]);
+      for(const hair of ['fade','afro','locs']){
+        const result=await at(aspect,21.6,{...clockStudy,program:{...clockStudy.program,hair}});
+        assert.ok(result.ok,result.error);
+        styles.add(result.value.image);
+      }
+      assert.equal(styles.size,4);
       const gone=await at(aspect,25);
       assert.ok(!gone.value.parts.some(p=>p.id==='program/employee'));
       assert.ok(gone.value.image!==(await at(aspect,22)).value.image);
@@ -902,10 +929,71 @@ test('a range preserves the source pose and does not restart the title sound',as
       const result=JSON.parse(execFileSync(process.execPath,[runtime,'export'],{input:JSON.stringify(request),encoding:'utf8'}));
       assert.equal(result.value.frameCount,endFrame-startFrame);
       const streams=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',output])).streams;
-      const pixel=execFileSync('ffmpeg',['-loglevel','error','-i',output,'-frames:v','1','-vf','crop=20:20:10:10,scale=1:1','-pix_fmt','rgb24','-f','rawvideo','-']);
+      const pixel=execFileSync('ffmpeg',['-loglevel','error','-i',output,'-frames:v','1','-vf','crop=16:16:35:108,scale=1:1','-pix_fmt','rgb24','-f','rawvideo','-']);
       return [streams.some(s=>s.codec_type==='audio'),pixel[0]];
     }
     const [intro,night]=render(0,6),[dance,cream]=render(1176,1182);
-    assert.ok(intro&&!dance&&night<60&&cream>210);
+    assert.ok(intro&&!dance&&night<60&&cream>210,JSON.stringify({intro,dance,night,cream}));
   }finally{await rm(folder,{recursive:true,force:true});}
+});
+
+test('proof flags redundant graphics while keeping a single spoken question',async()=>{
+  const {copyReview}=await import('../worker/proof.mjs');
+  assert.match(copyReview(['WHAT SHOULD I FEEL?','Attachment']),/Question and answer/);
+  assert.match(copyReview(['Playback','PLAYBACK.']),/Repeated/);
+  assert.equal(copyReview(['03:00:00','You okay?']),'');
+});
+
+test('sound effects replay exactly through a cut, including noise and overlaps',async()=>{
+  const {track,synth,patches,sampleRate,families}=await import('../worker/sound.mjs');
+  assert.deepEqual(Object.values(families).flat().sort(),Object.keys(patches).sort());
+  for(const name of Object.keys(patches)){
+    const effect=synth({name});
+    assert.ok(effect.every(Number.isFinite)&&effect.some(n=>Math.abs(n)>.01));
+  }
+  const program={effects:[{name:'swipe',at:.1},{name:'bop',at:.2,tail:2}]};
+  const master=track(program,0,2);
+  assert.deepEqual(track(program,.25,.5),master.slice(sampleRate/4,sampleRate/2));
+  assert.equal(track(program,2,3).length,0);
+  assert.throws(()=>synth({name:'bop',tail:3}));
+});
+
+test('sound library inserts, updates and removes a timed effect',async()=>{
+  const {creativeThief}=await import('../examples/creative-thief.mjs');
+  const browser=await chromium.launch();
+  try{
+    const page=await browser.newPage();
+    await page.addInitScript(scene=>{
+      window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
+        if(command==='projects')return ['music'];
+        if(command==='open_project')return {project:'music',revision:'r-1',scene};
+        if(command==='project_revisions')return ['r-1'];
+        if(command==='asset_library')return [];
+        if(command==='render_preview')window.soundPreview=args.scene.program.effects;
+        if(command==='render_preview')return {parts:[],image:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'};
+        if(command==='plugin:dialog|open')return '/tmp';
+        if(command==='export_revision'){window.request=args;return {frameCount:120,file:'selected.mp4'};}
+        return null;
+      }};
+    },creativeThief);
+    await page.route('http://studio.test/**',route=>{
+      const name=new URL(route.request().url()).pathname.slice(1)||'index.html';
+      return route.fulfill({path:fileURLToPath(new URL('../dist/'+name,import.meta.url))});
+    });
+    await page.goto('http://studio.test/');
+    page.setDefaultTimeout(7000);
+    await page.locator('#beats button').nth(2).click();
+    if(!await page.locator('#sound-open').isVisible())await page.locator('#toggle-settings').click();
+    await page.locator('#sound-open').click();
+    assert.equal(await page.locator('#sound-bank button').count(),28);
+    await page.locator('#sound-bank button').filter({hasText:'spring'}).click();
+    await page.locator('#sound-add').click();
+    await page.waitForFunction(()=>window.soundPreview?.[0]?.name==='spring');
+    assert.equal(await page.evaluate(()=>window.soundPreview[0].at),9);
+    await page.locator('#sound-bank button').filter({hasText:'eject'}).click();
+    await page.locator('#sound-update').click();
+    await page.waitForFunction(()=>window.soundPreview[0].name==='eject');
+    await page.locator('#sound-delete').click();
+    await page.waitForFunction(()=>window.soundPreview.length===0);
+  }finally{await browser.close();}
 });

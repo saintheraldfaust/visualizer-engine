@@ -5,7 +5,6 @@ const paths={
   'toggle-layers':'M2 8l10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5',
   files:'M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2z',
   source:'M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
-  'show-examples':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   focus:'M2 4h20v16H2z M8 4v16m8-16v16',
   filter:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6',
   collapse:'M4 6h9M4 12h6M4 18h9M15 9l3-3 3 3M15 15l3 3 3-3',

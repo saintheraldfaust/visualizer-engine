@@ -4,7 +4,7 @@ import svgpath from 'svgpath';
 import {evaluate} from './simulation';
 
 // A sketch can emit only bounded drawing data, never canvas or DOM calls.
-export function drawSketch(d,source,t,D,viewport,graph){
+export function drawSketch(d,source,t,D,viewport,graph,hair){
   const {left,top,width:W,height:H,paint}=viewport;
   const commands=evaluate(source,{W,H,t,D,u:t/D,...paint,graph});
   if(!Array.isArray(commands)||commands.length>320)throw Error('Invalid sketch');
@@ -34,7 +34,7 @@ export function drawSketch(d,source,t,D,viewport,graph){
     if(kind==='commuter'&&layer&&args.length===5&&args.every(num)&&
       [a,c,f].every(v=>v>=0&&v<=1)&&Math.abs(e)<=1){
       const origin=[x,y,scale];
-      layer.items.push(()=>commuter(d,...origin,...args));
+      layer.items.push(()=>commuter(d,...origin,...args,hair));
       continue;
     }
     const valid=kind==='rect'&&args.length===8&&num(a)&&num(b)&&positive(c)&&positive(e)&&color(f)&&color(g)&&positive(h)&&positive(i)
@@ -52,6 +52,6 @@ export function drawSketch(d,source,t,D,viewport,graph){
   }
   const first=d.marks.length;
   for(const [id,{name,items}] of groups)d.layer('program/'+id,name,()=>items.forEach(draw=>draw()),{elements:false});
-  const clip=left===0&&top===0?[0,0,W,H,0]:[left+3,top+3,W-6,H-6,15];
+  const clip=[left+3,top+3,W-6,H-6,15];
   for(const mark of d.marks.slice(first))mark.clip=clip;
 }

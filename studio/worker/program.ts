@@ -17,7 +17,7 @@ type Rect = [number,number,number,number];
 
 
 export function evaluateProgram(program:Program, environment:Environment, width:number, height:number, elapsed:number,duration=8,artwork:'dimensional'|'flat'='flat',assets:Asset[]=[]) {
-  const designs=new Map(assets.filter(a=>a.environment===environment).map(a=>[a.kind,a]));
+  const designs=new Map(assets.filter(a=>a.environment===(['crt','handheld','circuit','systems-dark'].includes(environment)?'arcade':environment)).map(a=>[a.kind,a]));
   const dimensional=artwork==='dimensional';
   const graph=environment==='workshop';
   const portrait=width<height;
@@ -32,11 +32,12 @@ export function evaluateProgram(program:Program, environment:Environment, width:
   const focus=dialogue?.role;
   const highlight=focus==='signal'?rust:sky;
   const seconds=Math.min(elapsed,.98)*duration;
-  const full=environment==='systems-dark'&&program.portrait.some(m=>m.kind==='sketch');
-  const viewport=full?{left:0,top:0,width:d.w,height:d.h,screen:'#10131c',
-    paint:{ink:'#fff7df',surface:'#383360',accent:'#ffce28',signal:'#ff508b'}}:cabinet(d,program.title,Math.min(1,elapsed/(cue?.exit!=null?1:.92)),cue?.text??(marks.some(m=>m.kind==='simulation')?'':'PLAYBACK'),
-    cue?'cue-'+cue.id:'caption',environment==='workshop');
-  if(full)d.layer('background','Systems Canvas',()=>d.rect(0,0,d.w,d.h,viewport.screen),{elements:false});
+  // Section names belong to navigation. Keep the cabinet readout functional.
+  const clock=(seconds:number)=>[Math.floor(seconds/60),Math.floor(seconds%60)].map(n=>String(n).padStart(2,'0')).join(':');
+  const caption=cue?.id.startsWith('section-')?clock(elapsed*duration)+'  /  '+clock(duration):
+    cue?.text??'';
+  const viewport=cabinet(d,program.title,Math.min(1,elapsed/(cue?.exit!=null?1:.92)),caption,
+    cue?'cue-'+cue.id:'caption',environment);
   const roles={...viewport.paint};
   if(style)for(const key of Object.keys(roles) as (keyof typeof roles)[]){
     roles[key]=readable(style[key],viewport.screen,roles[key]);
@@ -73,7 +74,7 @@ export function evaluateProgram(program:Program, environment:Environment, width:
     const layer=(fn:()=>void)=>d.layer('program/'+object.id,design?.name??object.id.replaceAll('-',' '),fn,{elements:false});
     if(kind==='sketch'){
       const source=program.portrait.find(mark=>mark.id===object.id)!.text;
-      drawSketch(d,source,elapsed*duration,duration,viewport,graph);
+      drawSketch(d,source,elapsed*duration,duration,viewport,graph,program.hair);
       continue;
     }
     if(kind==='simulation'){

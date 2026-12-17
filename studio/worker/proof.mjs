@@ -61,8 +61,7 @@ export function edgeContacts(canvas){
 // Group bounds estimate visual scale. A large background can still hide a
 // small subject, so the phone sheet remains the final review surface.
 export function phoneReview(parts){
-  const full=parts.some(p=>p.id==='background'&&p.name==='Systems Canvas');
-  const [left,top,width,height]=full?[0,0,1080,1920]:[94,267,872,1080];
+  const [left,top,width,height]=[94,267,872,1080];
   const groups=parts.filter(p=>p.drawn&&p.id.startsWith('program/')&&!p.parent);
   const sizes=groups.map(({bounds:[x,y,right,bottom]})=>{
     const w=Math.min(left+width,right*1080)-Math.max(left,x*1080);
@@ -99,8 +98,21 @@ export function reviewFrames(scene,checkpoints=[]){
     const splits=span>=3*fps?2:1;
     for(let i=0;i<splits&&frames.size<24;i++){
       const start=first+Math.floor(i*span/splits),limit=first+Math.floor((i+1)*span/splits);
-      if(![...frames].some(f=>f>=start&&f<limit))frames.add(Math.floor((start+limit-1)/2));
+      // A frame at the action midpoint can miss both resting poses.
+      const margin=splits>1?Math.floor((limit-start)/5):0;
+      if(![...frames].some(f=>f>=start+margin&&f<limit-margin))
+        frames.add(Math.floor((start+limit-1)/2));
     }
   }
   return [...frames].sort((a,b)=>a-b);
+}
+
+// Editorial suggestions are advisory. Quoted speech can be intentional.
+export function copyReview(labels){
+  const lines=labels.map(v=>v.trim()).filter(Boolean);
+  const normalized=lines.map(v=>v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim());
+  if(new Set(normalized).size<lines.length)return 'Repeated copy · check the readout and display';
+  if(lines.filter(v=>/\p{L}/u.test(v)).length>1&&lines.some(v=>v.endsWith('?')))return 'Question and answer · can the action carry this beat?';
+  if(lines.join(' ').split(/\s+/).length>18)return 'Dense copy · check what the voice already says';
+  return '';
 }

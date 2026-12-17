@@ -45,7 +45,8 @@ export function assetStudio({scene,pause,changed}){
   let saved=[...builtins],libraryError='',environment='arcade',kind='character',state,mode='browse';
   let newAssets=[],playing=true,clock=0,frame=0;
   const defaults=JSON.parse(localStorage.getItem('asset-defaults')||'{}');
-  const env=()=>$('shot-environment').value;
+  const palette=id=>['crt','handheld','circuit'].includes(id)?'arcade':id;
+  const env=()=>palette($('shot-environment').value);
   const current=()=>state.cards[state.index];
   const cacheKey=()=>'asset-drafts-2/'+environment+'/'+kind;
   function persist(){
@@ -293,7 +294,7 @@ export function assetStudio({scene,pause,changed}){
   function menus(){
     const draft=scene();
     $('shot-library').hidden=draft?.activity!=='custom';
-    if(draft?.activity==='custom')menu('shot',draft.environment,draft.assets||[]);
+    if(draft?.activity==='custom')menu('shot',palette(draft.environment),draft.assets||[]);
     menu('new',env(),newAssets);
   }
   let awaitingDefaults=false;

@@ -1,5 +1,5 @@
 export type Aspect = '9:16' | '16:9';
-export type Environment = 'arcade' | 'workshop' | 'exhibit' | 'systems-dark' | 'systems-light' | 'transfer-relay' | 'terminal' | 'editorial';
+export type Environment = 'arcade' | 'crt' | 'handheld' | 'circuit' | 'workshop' | 'exhibit' | 'systems-dark' | 'systems-light' | 'transfer-relay' | 'terminal' | 'editorial';
 export type FrameRate = { numerator: number; denominator: number };
 
 export interface ContentBrief {
@@ -71,7 +71,9 @@ export interface ProgramMark {
 }
 
 export interface Program {
+  hair?: 'twists'|'fade'|'afro'|'locs';
   sound?: 'pocket';
+  effects?: {name:string;at:number;pitch?:number;tail?:number;gain?:number}[];
   title: string;
   presentation?: 'environment'|'reference';
   style?: ProgramStyle;

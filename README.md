@@ -2,6 +2,8 @@
 
 A programmable motion graphics studio for coding agents. Prompt your agent in your editor to create or revise `scene.json`. Studio reloads saved changes, previews portrait and landscape layouts, and exports video for DaVinci Resolve.
 
+See the [session creative brief](studio/CREATIVE-BRIEF.md) for film direction, sound and review defaults.
+
 ## Layout
 
 - `studio/` — macOS desktop app (Tauri/Rust) with a headless Chromium Canvas worker. Handles local projects, revisions, preview, and H.264, ProRes 422 HQ, and ProRes 4444 exports. See [studio/README.md](studio/README.md) and [SCENE-AUTHORING.md](studio/SCENE-AUTHORING.md).

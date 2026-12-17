@@ -56,6 +56,7 @@ fn prepare(root: &Path, project: &str) -> StudioResult<PathBuf> {
     }
     for (name, body) in [
         ("AGENTS.md", include_str!("../../PROJECT.md")),
+        ("CREATIVE-BRIEF.md", include_str!("../../CREATIVE-BRIEF.md")),
         (
             "SCENE-AUTHORING.md",
             include_str!("../../SCENE-AUTHORING.md"),
