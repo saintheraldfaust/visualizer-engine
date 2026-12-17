@@ -45,6 +45,7 @@ test('the layer editor can edit different beats, add keyframes, and reopen a sav
       window.lastPreview=null;
       window.__TAURI_INTERNALS__={invoke:async (command,args)=>{
         switch(command){
+          case 'launch_example':return null;
           case 'projects':return [saved.project];
           case 'open_project':return saved;
           case 'project_source':return null;
@@ -144,6 +145,7 @@ test('project source opens in the editor and reloads without losing visual edits
       let project;
       window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
         switch(command){
+          case 'launch_example':return null;
           case 'projects':return project?['demo']:[];
           case 'asset_library':return [];
           case 'new_project':return project={project:'demo',revision:'r-1',scene:shot};
@@ -303,7 +305,7 @@ test('canvas and tree share selection across real rendered frames, drag history 
    if(!r.ok)throw Error(r.error);
    return r.value;
   });
-  await page.addInitScript(scene=>{window.__TAURI_INTERNALS__={invoke:async (c,a)=>c==='projects'?['noise']:c==='open_project'?{project:'noise',scene,revision:'1'}:c==='render_preview'?window.render(a):c==='project_source'?null:['1']};},scene);
+  await page.addInitScript(scene=>{window.__TAURI_INTERNALS__={invoke:async (c,a)=>c==='launch_example'?null:c==='projects'?['noise']:c==='open_project'?{project:'noise',scene,revision:'1'}:c==='render_preview'?window.render(a):c==='project_source'?null:['1']};},scene);
   await page.route('http://studio.test/**',route=>route.fulfill({path:fileURLToPath(new URL('../dist/'+(new URL(route.request().url()).pathname.slice(1)||'index.html'),import.meta.url))}));
   await page.goto('http://studio.test/');
   await page.locator('#beats button').last().click();
@@ -465,6 +467,7 @@ test('asset playground keeps experiments separate from named designs and embeds 
           window.actions.push({command,args:structuredClone(args)});
           const library=JSON.parse(localStorage.getItem('test-library')||'[]');
           switch(command){
+            case 'launch_example':return null;
             case 'projects':return ['comparison'];
             case 'open_project':return {project:'comparison',revision:'r-1',scene:shot};
             case 'project_revisions':return ['r-1'];
@@ -765,4 +768,31 @@ test('rendered proof distinguishes clipped art and label contact by layout',asyn
     assert.match(contacts,/16:9 at 0\.00s near program\/caption/);
     assert.doesNotMatch(contacts,/9:16 [^,]*near|16:9 [^,]*left/);
   }finally{await rm(cwd,{recursive:true,force:true});}
+});
+
+test('clock sketches retain the player and replay the employee exit in both layouts',async()=>{
+  const {clockStudy}=await import('../examples/clock-study.mjs');
+  const worker=spawn(process.execPath,[runtime],{stdio:['pipe','pipe','inherit']});
+  const closed=once(worker,'close');
+  const replies=createInterface({input:worker.stdout})[Symbol.asyncIterator]();
+  async function at(aspect,seconds,scene=clockStudy){
+    worker.stdin.write(JSON.stringify({scene:{...scene,aspect},frame:seconds*24,inspect:true})+'\n');
+    return JSON.parse((await replies.next()).value);
+  }
+  try{
+    for(const aspect of ['16:9','9:16']){
+      for(const [time,layer] of [[1,'design-0'],[3,'design-1'],[5,'design-2'],[9,'question'],[12,'lamp'],[16,'office'],[21,'employee'],[29,'idea-2']]){
+        const result=await at(aspect,time);
+        assert.ok(result.ok,result.error);
+        assert.ok(result.value.parts.some(p=>p.id==='cabinet'));
+        assert.ok(result.value.parts.some(p=>p.id==='program/'+layer));
+      }
+      const gone=await at(aspect,25);
+      assert.ok(gone.value.image!==(await at(aspect,22)).value.image);
+      assert.ok(gone.value.image===(await at(aspect,25)).value.image);
+    }
+    const bad=structuredClone(clockStudy);
+    bad.program.portrait[0].text="send('layer','test','Test');send('eval','bad')";
+    assert.match((await at('16:9',1,bad)).error,/Invalid sketch command/);
+  }finally{worker.stdin.end();await closed;}
 });

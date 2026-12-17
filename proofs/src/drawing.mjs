@@ -65,9 +65,14 @@ export function paintContext(ctx,{w,h,marks}) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   for (const m of marks) {
-    const styled=m.matrix||m.opacity!==undefined;
+    const styled=m.clip||m.matrix||m.opacity!==undefined;
     if(styled){
       ctx.save();
+      if(m.clip){
+        const mask=new Path2D();
+        mask.roundRect(...m.clip);
+        ctx.clip(mask);
+      }
       if(m.matrix)ctx.transform(...m.matrix);
       ctx.globalAlpha=m.opacity??1;
     }

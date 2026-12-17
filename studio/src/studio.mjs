@@ -600,7 +600,11 @@ document.addEventListener('keydown',event=>{
 try{
   const entries=await showProjects();
   const recent=localStorage.getItem('visualizer:last-project');
-  if(entries.length)await openProject(entries.includes(recent)?recent:entries[0]);
+  const example=await invoke('launch_example');
+  if(example){
+    await acceptProject(await invoke('open_example',{id:example}));
+    play();
+  }else if(entries.length)await openProject(entries.includes(recent)?recent:entries[0]);
   else {
     panel(true);
     $('toggle-layers').hidden=true;

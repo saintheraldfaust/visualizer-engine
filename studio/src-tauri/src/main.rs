@@ -74,6 +74,11 @@ fn starter_scene(
 
 const EXAMPLES: &[(&str, &str, &str)] = &[
     (
+        "clock-study",
+        "Problem finding · Clock sketches",
+        include_str!("../resources/clock-study.scene.json"),
+    ),
+    (
         "solar-system",
         "The moving solar system",
         include_str!("../../examples/solar-system.scene.json"),
@@ -129,6 +134,14 @@ const EXAMPLES: &[(&str, &str, &str)] = &[
         include_str!("../../examples/graphic-sequence.scene.json"),
     ),
 ];
+
+#[tauri::command]
+fn launch_example() -> Option<String> {
+    let mut args = std::env::args().skip(1);
+    args.find(|arg| arg == "--example")?;
+    args.next()
+        .filter(|id| EXAMPLES.iter().any(|(key, _, _)| key == id))
+}
 
 #[tauri::command]
 fn examples() -> Vec<Value> {
@@ -498,6 +511,7 @@ fn main() {
             projects,
             new_project,
             examples,
+            launch_example,
             open_example,
             open_project,
             save_revision,
@@ -522,6 +536,23 @@ fn main() {
 #[cfg(test)]
 mod workflow_tests {
     use super::*;
+
+    #[test]
+    fn clock_example_opens_and_rejects_a_second_script() {
+        let (_, _, source) = EXAMPLES
+            .iter()
+            .find(|(id, _, _)| *id == "clock-study")
+            .unwrap();
+        let scene: Scene = serde_json::from_str(source).unwrap();
+        scene.require_composition().unwrap();
+        assert_eq!(scene.frames(), 720);
+        let mut invalid = serde_json::to_value(scene).unwrap();
+        invalid["program"]["landscape"][0]["text"] = json!("return;");
+        assert!(serde_json::from_value::<Scene>(invalid)
+            .unwrap()
+            .validate()
+            .is_err());
+    }
 
     #[test]
     fn starter_is_an_editable_composition_in_both_layouts() {

@@ -56,7 +56,7 @@ export interface FrameRequest {
 
 export interface ProgramMark {
   id: string;
-  kind: 'rectangle'|'dot'|'type'|'line'|'cue'|'sprite'|'earth'|'mars'|'simulation'|'solarSystem'|'astronaut'|'speech'|'metric'|'artifact'|'arrow'|'connector'|'pointer'|'wave';
+  kind: 'rectangle'|'dot'|'type'|'line'|'cue'|'sprite'|'earth'|'mars'|'sketch'|'simulation'|'solarSystem'|'astronaut'|'speech'|'metric'|'artifact'|'arrow'|'connector'|'pointer'|'wave';
   role: 'ink'|'surface'|'accent'|'signal';
   x: number;
   y: number;

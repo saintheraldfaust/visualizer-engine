@@ -133,6 +133,29 @@ impl Program {
                 return Err("The generated reference style uses unsupported colors, type or shape settings.".into());
             }
         }
+        if self
+            .portrait
+            .iter()
+            .chain(&self.landscape)
+            .any(|m| m.kind == "sketch")
+        {
+            let mut sketch_id = None;
+            for (marks, source) in [(&self.portrait, true), (&self.landscape, false)] {
+                let marks: Vec<_> = marks.iter().filter(|m| m.kind != "cue").collect();
+                if marks.len() != 1
+                    || marks[0].kind != "sketch"
+                    || sketch_id.is_some_and(|id| id != marks[0].id.as_str())
+                    || marks[0].enter != 0.0
+                    || marks[0].exit.is_some()
+                    || marks[0].text.len() > 24000
+                    || (source && marks[0].text.trim().is_empty())
+                    || (!source && !marks[0].text.is_empty())
+                {
+                    return Err("Use one player sketch plus optional cues per layout with up to 24000 bytes of source in portrait only.".into());
+                }
+                sketch_id = Some(marks[0].id.as_str());
+            }
+        }
         for (layout, marks) in [("portrait", &self.portrait), ("landscape", &self.landscape)] {
             let mut end = 0.0;
             let mut shots: Vec<_> = marks.iter().filter(|m| m.kind == "simulation").collect();
@@ -182,6 +205,7 @@ impl Program {
                         | "line"
                         | "cue"
                         | "sprite"
+                        | "sketch"
                         | "simulation"
                         | "solarSystem"
                         | "earth"
@@ -221,7 +245,8 @@ impl Program {
                     || mark.settle < mark.enter
                     || mark.x + mark.width > 1.00001
                     || mark.y + mark.height > 1.00001
-                    || (mark.kind != "simulation" && mark.text.chars().count() > 110)
+                    || (!matches!(mark.kind.as_str(), "simulation" | "sketch")
+                        && mark.text.chars().count() > 110)
                 {
                     return Err(format!(
                         "Check {} in {}. Require x + width and y + height <= 1 and 0 <= enter <= settle <= exit <= 1. Limit non-simulation text to 110 characters.",

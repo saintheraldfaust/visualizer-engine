@@ -10,7 +10,7 @@ let runtime;
 export const simulationReady=engine.then(module=>{runtime=module});
 
 // Each seek starts with a fresh heap. Only JSON crosses the WASM boundary.
-function evaluate(source:string, inputs:object){
+export function evaluate(source:string, inputs:object){
   const vm=runtime.newContext();
   let budget=350;
   vm.runtime.setMemoryLimit(12*1024*1024);

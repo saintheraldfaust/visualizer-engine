@@ -1,3 +1,4 @@
+import {drawSketch} from './sketch.mjs';
 import {simulate} from './simulation';
 import {solar} from './solar.mjs';
 import {isPortrait,portrait as drawPortrait,narrative,defaultNarrative,defaultPresenter} from './presenters.mjs';
@@ -67,6 +68,11 @@ export function evaluateProgram(program:Program, environment:Environment, width:
     const design=designs.get(kind)??(kind==='character'?defaultPresenter:undefined);
     const routed=tracing;
     const layer=(fn:()=>void)=>d.layer('program/'+object.id,design?.name??object.id.replaceAll('-',' '),fn,{elements:false});
+    if(kind==='sketch'){
+      const source=program.portrait.find(mark=>mark.id===object.id)!.text;
+      drawSketch(d,source,elapsed*duration,duration,viewport,graph);
+      continue;
+    }
     if(kind==='simulation'){
       const source=program.portrait.find(mark=>mark.id===object.id)!.text;
       const image=simulate(source,w,h,(elapsed-object.enter)*duration,((object.exit??1)-object.enter)*duration,roles,!dimensional,graph);

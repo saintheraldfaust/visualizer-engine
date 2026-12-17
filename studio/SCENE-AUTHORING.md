@@ -82,3 +82,20 @@ For a traveling solar system, place a `solarSystem` mark in each layout and add 
 A `simulation` mark owns a transparent viewport inside the player. Both layouts use the same ID and can place the viewport independently. The portrait mark stores up to 12,000 bytes of JavaScript in `text`. The landscape mark leaves that field empty. Each layout permits one active simulation at a time. The scene clock runs from the entrance to the cut boundary or the end of the shot.
 
 The [simulation API](worker/simulation.md) defines coordinates, shapes, finishes and time variables. Each frame starts in a new QuickJS WebAssembly context with a fixed random seed, interrupt budget, 12 MiB heap limit and 384 KiB stack limit. The context has no browser or host bindings. It returns a JSON command list. The renderer checks command count, vectors, materials, group depth and geometry size before drawing. The same Three.js camera projects both flat and lit geometry. Flat uses unlit colors. Dimensional uses environment reflections, key and rim lights, shadows and optional surface grain.
+
+## Player sketches
+
+Use one `sketch` mark per layout with the same ID, enter at zero and omit exit. Put the JavaScript function body in portrait text only, up to 24,000 bytes. Use ordinary cue marks to change the player readout. See `studio/examples/clock-study.mjs` in the engine repository.
+
+Each frame runs in the isolated simulation runtime. W and H are the player display dimensions in design pixels. The origin is the top left and Y increases downwards. The runtime provides t in seconds, duration D, normalized time u and the player palette. Use up to 320 commands per frame. Colors are hex or `none`.
+
+```js
+send('layer','face','Clock face')
+send('place',W/2,H/2,1)
+send('circle',0,0,120,accent,ink,4)
+send('path','M0 -86V0L53 29',surface,9,'none')
+send('rect',-6,-6,12,12,signal,ink,2,4)
+send('label','SIX',0,180,48,ink,'Barlow','middle',220)
+```
+
+Each layer has a unique ID and appears in the Studio inspector. Place sets the absolute origin and scale for subsequent commands. The worker clips sketches to the player display.

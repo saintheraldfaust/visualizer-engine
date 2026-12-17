@@ -1,3 +1,4 @@
+import {clockStudy} from '../examples/clock-study.mjs';
 import {cp, mkdir, readFile, readdir, writeFile} from 'node:fs/promises';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
@@ -10,6 +11,7 @@ const runtime = resolve(resources,'runtime');
 const creative = resolve(resources,'creative');
 const dist = resolve(dir,'dist');
 for (const path of [runtime, creative, dist]) await mkdir(path,{recursive:true});
+await writeFile(resolve(resources,'clock-study.scene.json'),JSON.stringify(clockStudy,null,2));
 for (const source of ['index.html','studio.css']) await cp(resolve(dir,'src',source),resolve(dist,source));
 await build({loader:{'.png':'dataurl','.svg':'text'},entryPoints:[resolve(dir,'src/studio.mjs')],bundle:true,format:'esm',outfile:resolve(dist,'studio.js'),logLevel:'warning'});
 const browser = await build({loader:{'.wasm':'binary','.png':'dataurl','.svg':'text'},entryPoints:[resolve(dir,'worker/stage.ts')],bundle:true,format:'esm',write:false,logLevel:'warning'});
