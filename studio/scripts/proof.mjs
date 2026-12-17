@@ -21,3 +21,6 @@ try{
 }
 console.log(join(cwd,'proof.jpg'));
 console.log((await readFile(join(cwd,'proof-edges.txt'),'utf8'))||'No edge or label contacts in sampled frames.');
+console.log(join(cwd,'phone.jpg'));
+const review=await readFile(join(cwd,'phone-review.txt'),'utf8');
+if(review)console.log(review);

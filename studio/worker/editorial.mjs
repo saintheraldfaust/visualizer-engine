@@ -1,4 +1,4 @@
-import {proofFrames} from './proof.mjs';
+import {reviewFrames,phoneReview} from './proof.mjs';
 import {chromium} from 'playwright-core';
 import {access,readFile,rename,unlink,writeFile} from 'node:fs/promises';
 import {execFileSync,spawn} from 'node:child_process';
@@ -118,19 +118,26 @@ async function renderExport(request) {
 async function proof(scene,checkpoints){
   const {page,browser}=await openStage();
   try{
-    const samples=proofFrames(scene,checkpoints);
-    const frames=[],contacts=[];
+    const samples=reviewFrames(scene,checkpoints);
+    const frames=[],contacts=[],notes=[];
     for(const aspect of ['9:16','16:9']){
       for(const frame of samples){
-        const {image,contacts:edges}=await draw(page,{scene:{...scene,aspect},frame,preview:true,proof:true});
+        const {image,contacts:edges,parts}=await draw(page,{scene:{...scene,aspect},frame,preview:true,proof:true,inspect:aspect==='9:16'});
+        if(parts){
+          const note=phoneReview(parts);
+          if(note)notes.push((frame*scene.fps.denominator/scene.fps.numerator).toFixed(2)+'s · '+note);
+        }
         if(edges.length)contacts.push(`${aspect} at ${(frame*scene.fps.denominator/scene.fps.numerator).toFixed(2)}s ${edges.join(' + ')}`);
         frames.push({image,time:(frame*scene.fps.denominator/scene.fps.numerator).toFixed(2)});
       }
     }
     // Pair each portrait with the same landscape pose. Crop the stationary
     // housing in the wide view and preserve its actual caption strip.
-    const sheet=await page.evaluate(async images=>{
+    const [sheet,phone]=await page.evaluate(async images=>{
       const canvas=document.createElement('canvas'),n=images.length/2;
+      const mobile=document.createElement('canvas');
+      mobile.width=3*360;mobile.height=Math.ceil(n/3)*640;
+      const phone=mobile.getContext('2d');
       canvas.width=3*754;canvas.height=Math.ceil(n/3)*433;
       const ctx=canvas.getContext('2d');
       ctx.fillStyle='#24232b';ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -138,13 +145,16 @@ async function proof(scene,checkpoints){
         const image=new Image();image.src='data:image/jpeg;base64,'+data;await image.decode();
         const x=i%n%3*754,y=Math.floor((i%n)/3)*433;
         if(i<n){
+          phone.drawImage(image,i%3*360,Math.floor(i/3)*640,360,640);
           ctx.drawImage(image,x,y,236,420);
           ctx.fillStyle='#ffffff';ctx.font='bold 20px monospace';
           ctx.fillText(time+' s',x+248,y+37);
         }else ctx.drawImage(image,50,30,750,414,x+244,y+62,500,276);
       }
-      return canvas.toDataURL('image/jpeg',.95).split(',')[1];
+      return [canvas,mobile].map(c=>c.toDataURL('image/jpeg',.95).split(',')[1]);
     },frames);
+    await writeFile('phone.jpg',Buffer.from(phone,'base64'));
+    await writeFile('phone-review.txt',notes.join('\n'));
     await writeFile('proof-edges.txt',contacts.join(', '));
     await writeFile('proof.jpg',Buffer.from(sheet,'base64'));
   }finally{await browser.close()}

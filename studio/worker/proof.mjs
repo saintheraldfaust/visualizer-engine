@@ -56,3 +56,42 @@ export function edgeContacts(canvas){
     return pixels.some((value,i)=>i%4===3&&value>=128);
   });
 }
+
+// Measure visible program groups against the 872 × 1080 portrait display.
+// Group bounds estimate visual scale. A large background can still hide a
+// small subject, so the phone sheet remains the final review surface.
+export function phoneReview(parts){
+  const groups=parts.filter(p=>p.drawn&&p.id.startsWith('program/')&&!p.parent);
+  const sizes=groups.map(({bounds:[x,y,right,bottom]})=>{
+    const w=Math.min(966,right*1080)-Math.max(94,x*1080);
+    const h=Math.min(1347,bottom*1920)-Math.max(267,y*1920);
+    return w>0&&h>0?Math.max(w/872,h/1080):0;
+  }).filter(n=>n>0);
+  if(!sizes.length)return 'Empty display';
+  if(Math.max(...sizes)<.65)return 'Small subject · try a closer view';
+  if(sizes.filter(n=>n>.25).length>=3)return 'Several large layers · check the focal point';
+  if(groups.some(p=>p.text&&(p.bounds[3]-p.bounds[1])*640<14))return 'Small type · check legibility';
+  return '';
+}
+
+// The editor can afford more frames than the provider's contact sheet.
+// Cover missing cue windows and show both sides of longer actions.
+export function reviewFrames(scene,checkpoints=[]){
+  const frames=new Set(proofFrames(scene,checkpoints));
+  const fps=scene.fps.numerator/scene.fps.denominator;
+  const count=Math.floor(scene.durationSeconds*fps+1e-9);
+  const cues=scene.program.portrait.filter(m=>m.kind==='cue').sort((a,b)=>a.enter-b.enter);
+  const windows=cues.map((m,i)=>({
+    first:Math.ceil(m.enter*count),
+    end:Math.ceil(Math.min(m.exit??1,cues[i+1]?.enter??1)*count)
+  })).filter(w=>w.end>w.first).sort((a,b)=>(b.end-b.first)-(a.end-a.first));
+  for(const {first,end} of windows){
+    const span=end-first;
+    const splits=span>=3*fps?2:1;
+    for(let i=0;i<splits&&frames.size<24;i++){
+      const start=first+Math.floor(i*span/splits),limit=first+Math.floor((i+1)*span/splits);
+      if(![...frames].some(f=>f>=start&&f<limit))frames.add(Math.floor((start+limit-1)/2));
+    }
+  }
+  return [...frames].sort((a,b)=>a-b);
+}

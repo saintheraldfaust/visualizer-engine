@@ -55,7 +55,7 @@ export function workspace(editor){
   }
   zoom.onchange=()=>{dx=dy=0;transform();};
   stage.addEventListener('wheel',e=>{
-    if(stage.dataset.empty==='true')return;
+    if(stage.dataset.empty==='true'||stage.dataset.phone==='true')return;
     e.preventDefault();
     if(e.ctrlKey||e.metaKey){
       zoom.selectedIndex=Math.max(0,Math.min(zoom.length-1,zoom.selectedIndex-Math.sign(e.deltaY)));

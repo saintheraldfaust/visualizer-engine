@@ -1,5 +1,6 @@
 import {edgeContacts} from './proof.mjs';
 import {simulationReady} from './simulation';
+import {propsReady} from './props.mjs';
 import {portraitsReady} from './presenters.mjs';
 import {artworkFor} from './artwork.mjs';
 import {evaluate, studies} from '../../proofs/src/scene.mjs';
@@ -11,7 +12,7 @@ import {acousticDuration, evaluateAcousticTerminal} from './acoustic-terminal.mj
 import {renderLayers} from './layer-render.mjs';
 
 const canvas = document.querySelector('canvas');
-window.prepareStage = Promise.all([simulationReady,portraitsReady,
+window.prepareStage = Promise.all([simulationReady,portraitsReady,propsReady,
   document.fonts.load('400 40px Anton','₦A'),
   document.fonts.load('700 40px Barlow','A₦声音振动'),
   document.fonts.load('400 40px SpaceMono','A'),
@@ -44,7 +45,7 @@ window.renderStudioFrame = ({scene, width, height, frame, fps, preview, alpha, i
   const result=renderLayers(original,canvas.getContext('2d',{alpha:true,colorSpace:'srgb'}),scene.layerEdits,scene.aspect,position,frame,inspect);
   paintCanvas(canvas,result.drawing);
   const image=canvas.toDataURL(preview ? 'image/jpeg' : 'image/png', .88).split(',')[1];
-  if(proof)return {image,contacts:proofContacts(original.marks)};
+  if(proof)return {image,parts:result.parts,contacts:proofContacts(original.marks)};
   return inspect?{image,parts:result.parts}:image;
 };
 

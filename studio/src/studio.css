@@ -203,3 +203,6 @@ dialog button:not(.accent){background:var(--wash)}
 .lab-transport output{font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted)}
 .lab-transport button{font-size:15px;height:22px}
 #asset-lab .lab-transport input[type=range]{width:auto;height:12px;padding:0}
+
+.stage[data-phone=true] #picture{inset:0;margin:auto;width:min(360px,100%);height:min(640px,100%)}
+#phone-note{text-align:center;padding:6px 10px;color:var(--ink)}

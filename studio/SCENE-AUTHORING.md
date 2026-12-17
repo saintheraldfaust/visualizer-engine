@@ -99,3 +99,28 @@ send('label','SIX',0,180,48,ink,'Barlow','middle',220)
 ```
 
 Each layer has a unique ID and appears in the Studio inspector. Place sets the absolute origin and scale for subsequent commands. The worker clips sketches to the player display.
+
+## Shorts and character motion
+
+The **Shorts** control selects portrait and caps the preview at 360 × 640 CSS pixels. On pause the inspector checks the bounds of visible program layers inside the player. It flags an empty display, a largest layer below 65% of both display dimensions, three or more substantial layers, or small standalone text. These are review hints. A bitmap can contain substantial empty space, and a busy group can occupy the whole screen. Inspect the actual phone proof as well.
+
+A sketch can draw the reusable commuter character at its current origin. Use `send('commuter', coat, cycles, effort, gaze, blink)`. The figure spans about 380 units vertically with feet at y = 190. Coat, effort and blink range from 0 to 1. Gaze goes from −1 to 1. One walking cycle takes two steps. Translate the figure 240 local units per cycle at full effort. Scale the travel time to the display width so the exit lands on the intended beat. See the clock study for the coat action and exit.
+
+## Illustrated props
+
+Generate original transparent PNG artwork in the connected editor. For the arcade player use deep indigo outlines, bold silhouettes, hard cel shadows, cream highlights and selective halftone texture. Keep each item legible at phone width. For a character-led scene use the approved character art as a style reference. Request empty dials and blank signs. Render precise type, hands and changing information in the scene.
+
+Use `send('prop', name, x, y, width, degrees)` inside a sketch layer. The position is the registered pivot in local units. Width scales the crop proportionally. Positive rotation is clockwise. The built-in names are `alarm`, `kitchen`, `atomic`, `lamp` and `lamp-cool`.
+
+```js
+send('layer','alarm','Wake up')
+send('place',W/2,H/2,Math.min(W,H)/480)
+send('prop','alarm',0,36,340,6*sin(t*36)*(1-ease(t/.5)))
+const a=t*TAU/60
+send('path','M0 36L'+(68*sin(a))+' '+(36-68*cos(a)),ink,9,'none')
+send('circle',0,36,12,accent,ink,4)
+```
+
+To extend the library, place a PNG under `studio/images/props/`. In `catalog.json` use the filename without its extension as the sheet key. For each unique prop name provide `crop` as [left, top, width, height] and `pivot` as [x, y], both in original sheet pixels. Leave transparent gutters between items. Optional `cool.region` uses crop-relative pixels to recolour warm highlights in the lamp example. Rebuild Studio after adding artwork. Existing props can be animated immediately through the project source.
+
+For hinges, generate separate pieces with overlap at the joint. Register each piece at its joint, then compute the next joint from the rotating segment's length and angle. Drive every pose from scene time so scrubbing reproduces playback. Test the widest swing and both resting poses in the portrait and landscape proofs.

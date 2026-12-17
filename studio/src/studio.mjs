@@ -1,3 +1,4 @@
+import {phoneReview} from '../worker/proof.mjs';
 import {assetStudio} from './assets.mjs';
 import {artworkFor} from '../worker/artwork.mjs';
 import {workspace,panel} from './workspace.mjs';
@@ -121,6 +122,8 @@ function transport(){
   layerEditor.drawOutline();
 }
 function refreshProfile(){
+  if(draft.aspect!=='9:16'||draft.activity!=='custom')phoneMode(false);
+  $('shorts').hidden=draft.activity!=='custom';
   $('stage').dataset.aspect=profile();
   $('portrait').setAttribute('aria-pressed',draft.aspect==='9:16');
   $('landscape').setAttribute('aria-pressed',draft.aspect==='16:9');
@@ -187,13 +190,16 @@ async function show(){
   if(inFlight){queued=true;return;}
   inFlight=true;
   const requestEpoch=epoch, requestedFrame=frame;
-  const inspect=layerEditor.isOpen()&&!playing;
+  const inspect=(layerEditor.isOpen()||phone)&&!playing;
   try {
     const result=await invoke('render_preview',{scene:clone(draft),frame:requestedFrame,inspect});
     if(requestEpoch===epoch&&(playing||requestedFrame===frame)){
       stage.src=result.image;
       $('stage-message').hidden=true;
-      if(inspect)layerEditor.receive(result.parts,requestedFrame);
+      if(inspect&&layerEditor.isOpen())layerEditor.receive(result.parts,requestedFrame);
+      if(phone) $('phone-note').textContent=inspect
+        ?phoneReview(result.parts??[])||'Check the action at a glance'
+        :'Pause to check subject size';
     }
   } catch(message){
     if(requestEpoch===epoch){
@@ -292,6 +298,7 @@ async function showRevisions(){
 }
 async function acceptProject(result){
   snapshot=result;
+  phoneMode(false);
   sourcePath=null;
   sourceError='';
   draft=clone(snapshot.scene);
@@ -496,8 +503,25 @@ $('show-examples').onclick=async()=>{
     $('examples-dialog').showModal();
   }catch(message){error(message);}
 };
-$('portrait').onclick=()=>setAspect('9:16');
-$('landscape').onclick=()=>setAspect('16:9');
+let phone=false;
+function phoneMode(on){
+  phone=on;
+  $('zoom').disabled=on;
+  $('stage').dataset.phone=String(on);
+  $('shorts').setAttribute('aria-pressed',String(on));
+  $('phone-note').hidden=!on;
+}
+$('shorts').onclick=()=>{
+  pause();
+  setAspect('9:16');
+  $('fit').click();
+  phoneMode(!phone);
+  epoch++;
+  void show();
+};
+for(const [id,aspect] of [['portrait','9:16'],['landscape','16:9']]){
+  $(id).onclick=()=>{phoneMode(false);setAspect(aspect);layerEditor.drawOutline();};
+}
 $('start').onclick=()=>seek(0);
 $('previous').onclick=()=>seek(frame-1);
 $('next').onclick=()=>seek(frame+1);

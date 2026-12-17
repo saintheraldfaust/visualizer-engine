@@ -1,3 +1,5 @@
+import {prop} from './props.mjs';
+import {commuter} from './commuter.mjs';
 import svgpath from 'svgpath';
 import {evaluate} from './simulation';
 
@@ -24,6 +26,17 @@ export function drawSketch(d,source,t,D,viewport,graph){
       x=left+a;y=top+b;scale=c;
       continue;
     }
+    if(kind==='prop'&&layer&&args.length===5&&typeof a==='string'&&num(b)&&num(c)&&positive(e)&&num(f)){
+      const px=x+b*scale,py=y+c*scale,width=e*scale;
+      layer.items.push(()=>prop(d,a,px,py,width,f));
+      continue;
+    }
+    if(kind==='commuter'&&layer&&args.length===5&&args.every(num)&&
+      [a,c,f].every(v=>v>=0&&v<=1)&&Math.abs(e)<=1){
+      const origin=[x,y,scale];
+      layer.items.push(()=>commuter(d,...origin,...args));
+      continue;
+    }
     const valid=kind==='rect'&&args.length===8&&num(a)&&num(b)&&positive(c)&&positive(e)&&color(f)&&color(g)&&positive(h)&&positive(i)
       ||kind==='circle'&&args.length===6&&num(a)&&num(b)&&positive(c)&&color(e)&&color(f)&&positive(g)
       ||kind==='path'&&args.length===4&&typeof a==='string'&&a.length<=16000&&color(b)&&positive(c)&&color(e)
@@ -35,10 +48,10 @@ export function drawSketch(d,source,t,D,viewport,graph){
       kind==='circle'?[X(a),Y(b),S(c),e,f,S(g)]:
       kind==='label'?[a,X(b),Y(c),S(e),f,g,h,S(i)]:
       [svgpath(a).scale(scale).translate(x,y).round(2).toString(),b,S(c),e];
-    layer.items.push(()=>{
-      d[kind](...values);
-      d.marks.at(-1).clip=[left+3,top+3,W-6,H-6,15];
-    });
+    layer.items.push(()=>d[kind](...values));
   }
+  const first=d.marks.length;
   for(const [id,{name,items}] of groups)d.layer('program/'+id,name,()=>items.forEach(draw=>draw()),{elements:false});
+  const clip=[left+3,top+3,W-6,H-6,15];
+  for(const mark of d.marks.slice(first))mark.clip=clip;
 }

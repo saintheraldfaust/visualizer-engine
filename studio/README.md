@@ -44,3 +44,7 @@ Open **Assets** to choose **Characters** or **Narrative**. The Arcade and Blue G
 **Narrative** places words directly on the display. Choose Arcade, Condensed, Poster or Terminal lettering. Set size, color, alignment and a still, typewriter, rising or word-by-word reveal. The text field changes preview copy only. Each shot supplies its own dialogue.
 
 **Generate variations** makes local alternatives. Name a design and choose **Resolve to library**. Select it as a default or choose it under **Library assets** for a project. Studio embeds the selected designs in the scene. The agent can place them using matching character and narrative marks.
+
+## Shorts review
+
+Open **Examples → Problem finding · Clock sketches** and choose **Shorts**. This switches the shot to portrait and limits the preview to phone width. Pause or scrub to check subject size. The project proof command also creates a `phone.jpg` sheet with 360 × 640 frames and a `phone-review.txt` report. Review the action in each frame before reading the caption.

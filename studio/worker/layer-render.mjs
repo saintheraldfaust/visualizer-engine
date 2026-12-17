@@ -79,7 +79,7 @@ export function renderLayers(d,ctx,edits,aspect,time,frame,inspect) {
   }
   try{
     const entries=d.marks.map((mark,index)=>{
-      const box=boundsFor(mark,ctx,path);
+      const box=mappedBounds(boundsFor(mark,ctx,path),mark.matrix&&new DOMMatrix(mark.matrix));
       const parent=mark.layer;
       const id=mark.id??`frame/${frame}/${index}`;
       const chain=[];
@@ -141,6 +141,8 @@ export function renderLayers(d,ctx,edits,aspect,time,frame,inspect) {
       }
       if(hidden||opacity===0)continue;
       if(matrix||opacity!==undefined||color||text!==undefined){
+        // Apply inspector transforms outside the prop's animated pivot.
+        if(mark.matrix)matrix=(matrix??new DOMMatrix()).multiply(new DOMMatrix(mark.matrix));
         const styled={...paint,matrix:matrix?[matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f]:undefined,opacity};
         if(color){
           if(!none(styled.fill))styled.fill=color;

@@ -172,6 +172,11 @@ test('project source opens in the editor and reloads without losing visual edits
     await page.selectOption('#editor','Cursor');
     await page.click('#open-source');
     assert.deepEqual(await page.evaluate(()=>window.opened),{project:'demo',editor:'Cursor'});
+    await page.click('#shorts');
+    assert.equal(await page.getAttribute('#shorts','aria-pressed'),'true');
+    assert.ok((await page.locator('#picture').boundingBox()).width<=360);
+    await page.click('#portrait');
+    assert.equal(await page.getAttribute('#shorts','aria-pressed'),'false');
     await page.evaluate(()=>window.invalid=true);
     await page.locator("#status").filter({hasText:"Invalid scene"}).waitFor();
     assert.equal(await page.evaluate(()=>window.preview.durationSeconds),shot.durationSeconds);
@@ -781,18 +786,67 @@ test('clock sketches retain the player and replay the employee exit in both layo
   }
   try{
     for(const aspect of ['16:9','9:16']){
-      for(const [time,layer] of [[1,'design-0'],[3,'design-1'],[5,'design-2'],[9,'question'],[12,'lamp'],[16,'office'],[21,'employee'],[29,'idea-2']]){
+      for(const [time,layer] of [[1,'design-0'],[3,'design-1'],[5,'design-2'],[9,'question'],[12,'lamp'],[16,'office'],[21,'employee'],[29,'question']]){
         const result=await at(aspect,time);
         assert.ok(result.ok,result.error);
         assert.ok(result.value.parts.some(p=>p.id==='cabinet'));
         assert.ok(result.value.parts.some(p=>p.id==='program/'+layer));
       }
+      const actor=await at(aspect,21.6);
+      const bounds=actor.value.parts.find(p=>p.id==='program/employee').bounds;
+      assert.ok((bounds[3]-bounds[1])*(aspect==='9:16'?1920/1080:1080/508)>.75);
       const gone=await at(aspect,25);
+      assert.ok(!gone.value.parts.some(p=>p.id==='program/employee'));
       assert.ok(gone.value.image!==(await at(aspect,22)).value.image);
       assert.ok(gone.value.image===(await at(aspect,25)).value.image);
     }
+    const art=structuredClone(clockStudy);
+    const sketch=art.program.portrait[0];
+    const pose=(name,angle)=>"send('layer','art','Prop');send('place',W/2,H/2,1);send('prop','"+name+"',0,0,400,"+angle+")";
+    sketch.text=pose('alarm',20);
+    const tilted=await at('9:16',1,art);
+    assert.ok(tilted.ok,tilted.error);
+    art.layerEdits={shared:{'program/art':{opacity:1}}};
+    assert.equal((await at('9:16',1,art)).value.image,tilted.value.image);
+    sketch.text=pose('alarm',0);
+    const upright=await at('9:16',1,art);
+    assert.notEqual(upright.value.image,tilted.value.image);
+    const width=result=>{
+      const [x,,right]=result.value.parts.find(p=>p.id==='program/art').bounds;
+      return right-x;
+    };
+    assert.ok(width(tilted)>width(upright));
+    sketch.text=pose('lamp',0);
+    const warm=await at('9:16',1,art);
+    sketch.text=pose('lamp-cool',0);
+    assert.notEqual((await at('9:16',1,art)).value.image,warm.value.image);
+    sketch.text=pose('../file',0);
+    assert.match((await at('9:16',1,art)).error,/Unknown prop/);
     const bad=structuredClone(clockStudy);
     bad.program.portrait[0].text="send('layer','test','Test');send('eval','bad')";
     assert.match((await at('16:9',1,bad)).error,/Invalid sketch command/);
   }finally{worker.stdin.end();await closed;}
+});
+
+test('phone review measures the subject inside the display and ignores cabinet artwork',async()=>{
+  const {phoneReview}=await import('../worker/proof.mjs');
+  const part=(id,bounds)=>({id,drawn:true,bounds});
+  const cabinet=part('cabinet',[0,0,1,1]);
+  const small=part('program/item',[.38,.32,.6,.5]);
+  const large=part('program/lead',[.2,.22,.75,.66]);
+  assert.match(phoneReview([cabinet]),/Empty/);
+  assert.match(phoneReview([cabinet,small]),/Small subject/);
+  assert.equal(phoneReview([cabinet,large]),'');
+  assert.match(phoneReview([large,small,{...small,id:'program/second'}]),/Several/);
+  assert.match(phoneReview([large,{...part('program/label',[.1,.2,.5,.21]),text:'tiny'}]),/Small type/);
+});
+
+test('editor proof covers long action beats even alongside many short cues',async()=>{
+  const {clockStudy}=await import('../examples/clock-study.mjs');
+  const {reviewFrames}=await import('../worker/proof.mjs');
+  const samples=reviewFrames(clockStudy).map(frame=>frame/24);
+  assert.ok(samples.length<=24);
+  for(const [from,to] of [[10.5,12.05],[12.2,14.5],[14.5,16.7],[16.8,19],[21.7,24.25]]){
+    assert.ok(samples.some(time=>time>=from&&time<to));
+  }
 });
