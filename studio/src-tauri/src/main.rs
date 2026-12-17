@@ -74,6 +74,11 @@ fn starter_scene(
 
 const EXAMPLES: &[(&str, &str, &str)] = &[
     (
+        "creative-thief",
+        "Creative thief · Pocket player",
+        include_str!("../resources/creative-thief.scene.json"),
+    ),
+    (
         "clock-study",
         "Problem finding · Clock sketches",
         include_str!("../resources/clock-study.scene.json"),
@@ -319,11 +324,19 @@ async fn export_revision(
     directory: PathBuf,
     codec: String,
     resolution: u32,
+    start_frame: Option<u32>,
+    end_frame: Option<u32>,
     job: String,
 ) -> StudioResult<Value> {
     let snapshot = store::revision(&state.projects, &project, &revision)?;
     snapshot.scene.require_composition()?;
     let runtime = state.runtime.clone();
+    let total = snapshot.scene.frames();
+    let first = start_frame.unwrap_or(0);
+    let end = end_frame.unwrap_or(total);
+    if first >= end || end > total {
+        return Err("Select a non-empty frame range within the saved revision.".into());
+    }
     let records = state.projects.join(project).join("exports");
     let control = job_path(&state, &job)?;
     if !matches!(codec.as_str(), "h264" | "prores-hq" | "prores-alpha")
@@ -345,8 +358,9 @@ async fn export_revision(
             let ffprobe=worker::executable("ffprobe","VISUALIZER_FFPROBE")?;
             let export=store::unique_id("export");
             let ext=if codec=="h264"{"mp4"}else{"mov"};
-            let output=directory.join(format!("{}-{export}.{ext}",snapshot.project));
-            let input=json!({"scene":snapshot.scene,"output":output,"codec":codec,"resolution":resolution,"ffmpeg":ffmpeg,"ffprobe":ffprobe,"control":control});
+            let span=if first==0 && end==total {String::new()}else{format!("-f{first}-{}",end-1)};
+            let output=directory.join(format!("{}{span}-{export}.{ext}",snapshot.project));
+            let input=json!({"scene":snapshot.scene,"startFrame":first,"endFrame":end,"output":output,"codec":codec,"resolution":resolution,"ffmpeg":ffmpeg,"ffprobe":ffprobe,"control":control});
             let mut verified=worker::export(&runtime,&input)?;
             verified["exportRevision"]=json!(export);
             verified["sceneRevision"]=json!(snapshot.revision);
@@ -536,6 +550,13 @@ fn main() {
 #[cfg(test)]
 mod workflow_tests {
     use super::*;
+
+    #[test]
+    fn creative_thief_opens_as_one_long_composition() {
+        let scene: Scene = serde_json::from_str(include_str!("../resources/creative-thief.scene.json")).unwrap();
+        scene.require_composition().unwrap();
+        assert_eq!(scene.frames(), 2016);
+    }
 
     #[test]
     fn clock_example_opens_and_rejects_a_second_script() {

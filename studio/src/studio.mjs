@@ -1,3 +1,4 @@
+import {pocket,sampleRate} from '../worker/sound.mjs';
 import {phoneReview} from '../worker/proof.mjs';
 import {assetStudio} from './assets.mjs';
 import {artworkFor} from '../worker/artwork.mjs';
@@ -30,7 +31,7 @@ const subjects = {
   text:{title:'Editorial typography', duration:5,environments:{editorial:'Editorial Stage'},beats:[['Words',0],['Highlight',1.2],['Color cut',2.8]]},
   character:{title:'Stickman reaction',duration:6,environments:{workshop:'Graph-Paper Workshop'},beats:[['Pose',0],['Listen',1.55],['React',2.86]]},
   network:{title:'Relationship map',environments:{'systems-light':'Systems Canvas'},beats:[['Gather',0],['Verify',.8],['Publish',1.6],['Dark plane',6]]},
-  custom:{title:'Custom composition', environments:playerEnvironments,beats:[['Opening',0],['Reveal',2],['Hold',6.5]]},
+  custom:{title:'Custom composition', environments:{...playerEnvironments,'systems-dark':'Systems Canvas · Dark'},beats:[['Opening',0],['Reveal',2],['Hold',6.5]]},
   anc:{title:'Noise cancellation', environments:{terminal:'Public Information Terminal'},
     beats:[['Noise',0],['Oppose',1.5],['Mismatch',5]]},
   'anc-explainer':{title:'Acoustic test terminal',duration:acousticDuration,environments:{terminal:'Public Information Terminal'},
@@ -43,6 +44,9 @@ function studyControls(){
   $('artwork-field').hidden=!['custom','brief'].includes(draft.activity);
   $('artwork').value=artworkFor(draft);
   const environments=Object.entries(subject.environments);
+  if(draft.activity==='custom'&&!draft.program.portrait.some(m=>m.kind==='sketch')){
+    environments.splice(environments.findIndex(([id])=>id==='systems-dark'),1);
+  }
   if(draft.activity==='bank' && !(draft.environment in subject.environments)) {
     const edition=draft.environment==='systems-light'?'Light':'Dark';
     environments.push([draft.environment,`Archived Systems Canvas · ${edition}`]);
@@ -67,7 +71,7 @@ function studyControls(){
   }
   const readouts=draft.program?.[profile()]?.filter(mark=>mark.kind==='cue').sort((a,b)=>a.enter-b.enter);
   const beats=readouts?.length?readouts.map((mark,index)=>{
-    const label=mark.exit==null?'Cue '+(index+1):
+    const label=mark.id.startsWith('section-')?String(index+1).padStart(2,'0'):mark.exit==null?'Cue '+(index+1):
       draft.program[profile()].some(m=>m.kind==='astronaut'&&m.enter===mark.enter)?'Presenter':'Graphic';
     return [label,mark.enter*8];
   }):subject.beats;
@@ -79,9 +83,13 @@ function studyControls(){
     tick.textContent=cueTime.toFixed(1);
     button.append(tick,document.createTextNode(name));
     button.title=(readouts?.[index]?.text??name)+' · '+cueTime.toFixed(2)+' s';
-    button.dataset.frame=Math.ceil(cueTime*rate());
+    if(readouts?.[index]?.id.startsWith('section-')){
+      button.setAttribute('aria-label',button.title);
+      tick.hidden=true;
+    }
+    button.dataset.frame=Math.ceil(cueTime*rate()-1e-8);
     button.style.flexGrow=(beats[index+1]?.[1]??sourceDuration)-value;
-    button.onclick=()=>seek(Math.ceil(cueTime*rate()));
+    button.onclick=()=>seek(Number(button.dataset.frame));
     return button;
   }));
 }
@@ -230,7 +238,9 @@ function changed(record=true,continuing=false){
   updateStage();
   void show();
 }
+let audio,ident;
 function pause(){
+  ident?.stop();ident=null;
   playing=false;
   cancelAnimationFrame(animation);
   $('play').textContent='▶';
@@ -257,6 +267,16 @@ function play(){
   if(playing){pause();void show();return;}
   if(!draft||draft.activity==='brief')return;
   if(frame===maxFrame())frame=0;
+  if(draft.program?.sound==='pocket'&&frame/rate()<2){
+    audio??=new AudioContext();
+    void audio.resume();
+    const samples=pocket();
+    ident=audio.createBufferSource();
+    ident.buffer=audio.createBuffer(1,samples.length,sampleRate);
+    ident.buffer.copyToChannel(samples,0);
+    ident.connect(audio.destination);
+    ident.start(0,frame/rate());
+  }
   const origin=performance.now()-1000*frame/rate();
   layerEditor.pending();
   playing=true;
@@ -367,6 +387,8 @@ async function renderExport(){
   if(dirty||!snapshot||draft.activity==='brief')return;
   let meter;
   try{
+    const {project,revision}=snapshot;
+    const startFrame=$('first-frame').valueAsNumber,endFrame=$('last-frame').valueAsNumber+1;
     const directory=await choose({directory:true,multiple:false,title:'Choose an export folder'});
     if(!directory)return;
     const job='job-'+Date.now().toString(36)+'-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
@@ -380,7 +402,7 @@ async function renderExport(){
         if(data && activeExport===job && !$('export').disabled)status(`Rendering ${data.count} of ${data.total} frames`);
       }catch{}
     },450);
-    const result=await invoke('export_revision',{project:snapshot.project,revision:snapshot.revision,directory,codec:$('codec').value,
+    const result=await invoke('export_revision',{project,revision,startFrame,endFrame,directory,codec:$('codec').value,
       resolution:Number($('resolution').value),job});
     status(`Exported ${result.frameCount} frames · ${result.file}`);
   }catch(message){error(message);}
@@ -528,9 +550,51 @@ $('next').onclick=()=>seek(frame+1);
 $('seek').oninput=()=>seek(Number($('seek').value));
 $('play').onclick=play;
 $('save').onclick=save;
+const rangeMenu=$('export-range'),first=$('first-frame'),last=$('last-frame');
+function rangeSummary(){
+  const a=first.valueAsNumber,b=last.valueAsNumber;
+  last.setCustomValidity(b<a?'Choose a last frame at or after the first.':'');
+  $('range-time').textContent=first.validity.valid&&last.validity.valid
+    ?time(a)+' – '+time(b+1)+' · '+(b-a+1)+' frames · '+time(b-a+1)
+    :'Choose frames from 0 to '+maxFrame()+'.';
+}
+function chooseRange(){
+  const custom=rangeMenu.value==='custom';
+  const named=!custom&&rangeMenu.selectedIndex>0;
+  $('through-field').hidden=!named;
+  if(named){
+    const choices=[...rangeMenu.options].slice(rangeMenu.selectedIndex,-1);
+    $('through').replaceChildren(...choices.map(o=>new Option(o.text,o.value.split(',')[1])));
+  }
+  if(!custom){
+    const [a,b]=rangeMenu.value.split(',').map(Number);
+    first.value=a;last.value=b;
+  }
+  first.readOnly=last.readOnly=!custom;
+  rangeSummary();
+}
+first.oninput=last.oninput=rangeSummary;
+rangeMenu.onchange=chooseRange;
+$('through').onchange=()=>{
+  last.value=$('through').value;
+  rangeSummary();
+};
+function exportRanges(){
+  first.max=last.max=maxFrame();
+  rangeMenu.replaceChildren(new Option('Whole video','0,'+maxFrame()));
+  const beats=[...$('beats').children];
+  for(const [i,beat] of beats.entries()){
+    const a=Number(beat.dataset.frame),b=Math.min(maxFrame(),Number(beats[i+1]?.dataset.frame??maxFrame()+1)-1);
+    if(a<=b)rangeMenu.add(new Option((i+1)+' · '+beat.title,a+','+b));
+  }
+  rangeMenu.add(new Option('Custom frames','custom'));
+  rangeMenu.selectedIndex=0;
+  chooseRange();
+}
 $('export').onclick=()=>{
   if(activeExport){void renderExport();return;}
   if(!draft||dirty||draft.activity==='brief')return;
+  pause();exportRanges();
   $('delivery-profile').textContent=`${draft.aspect} · ${Number(rate().toFixed(3))} fps · Rec.709`;
   $('resolution').value=draft.resolution??1080;
   $('delivery').returnValue='';

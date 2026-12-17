@@ -71,6 +71,7 @@ export interface ProgramMark {
 }
 
 export interface Program {
+  sound?: 'pocket';
   title: string;
   presentation?: 'environment'|'reference';
   style?: ProgramStyle;

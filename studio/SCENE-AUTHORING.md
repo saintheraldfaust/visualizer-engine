@@ -38,7 +38,7 @@ The [GDP example](examples/gdp.scene.json) switches at 5, 12.5, 17.5 and 25 seco
 
 ## Illustrated comparisons
 
-The [Earth vs Mars example](examples/earth-mars.scene.json) uses six ten-second comparisons. Open it from Examples to create an editable project. The player supports durations from 3 to 60 seconds.
+The [Earth vs Mars example](examples/earth-mars.scene.json) uses six ten-second comparisons. Open it from Examples to create an editable project. The player supports durations from 3 to 600 seconds.
 
 - `earth` and `mars` fit a rotating globe into the shorter dimension of the mark box. One Earth rotation takes 14 playback seconds. Mars spins more slowly in proportion to its sidereal period. The light direction stays fixed. In Dimensional mode, Earth uses [Natural Earth 1:110m land polygons](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson) bundled in `worker/land.json` without feature attributes. Mars has illustrative surface markings. Flat mode moves stepped cream clouds across a blue disk and dark terrain across an orange disk.
 - `astronaut` is the presenter slot. With no override it renders Beanie. Center a `speech` box above or beside the character. Only the latest speech mark is visible. Text wraps directly on the display. The subject color follows the current speech role.
@@ -124,3 +124,9 @@ send('circle',0,36,12,accent,ink,4)
 To extend the library, place a PNG under `studio/images/props/`. In `catalog.json` use the filename without its extension as the sheet key. For each unique prop name provide `crop` as [left, top, width, height] and `pivot` as [x, y], both in original sheet pixels. Leave transparent gutters between items. Optional `cool.region` uses crop-relative pixels to recolour warm highlights in the lamp example. Rebuild Studio after adding artwork. Existing props can be animated immediately through the project source.
 
 For hinges, generate separate pieces with overlap at the joint. Register each piece at its joint, then compute the next joint from the rotating segment's length and angle. Drive every pose from scene time so scrubbing reproduces playback. Test the widest swing and both resting poses in the portrait and landscape proofs.
+
+## Master timeline
+
+Use `systems-dark` with a sketch for a full-frame dark Systems Canvas. W and H span the entire output in design pixels. Use cue IDs beginning with `section-` and set each cue's text to its section name. Give both layouts matching cue times. Cue labels appear in the timeline and export menu. They do not draw text on Systems Canvas.
+
+See [Creative thief](examples/creative-thief.mjs) for a single 84-second program. Its section table drives both the sketch and the cue marks. Set `program.sound` to `pocket` for the short opening chime or omit the field for silence. Section renders keep the original frame positions and trim the sound to the selected interval.

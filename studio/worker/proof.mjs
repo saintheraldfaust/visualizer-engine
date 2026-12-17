@@ -61,11 +61,13 @@ export function edgeContacts(canvas){
 // Group bounds estimate visual scale. A large background can still hide a
 // small subject, so the phone sheet remains the final review surface.
 export function phoneReview(parts){
+  const full=parts.some(p=>p.id==='background'&&p.name==='Systems Canvas');
+  const [left,top,width,height]=full?[0,0,1080,1920]:[94,267,872,1080];
   const groups=parts.filter(p=>p.drawn&&p.id.startsWith('program/')&&!p.parent);
   const sizes=groups.map(({bounds:[x,y,right,bottom]})=>{
-    const w=Math.min(966,right*1080)-Math.max(94,x*1080);
-    const h=Math.min(1347,bottom*1920)-Math.max(267,y*1920);
-    return w>0&&h>0?Math.max(w/872,h/1080):0;
+    const w=Math.min(left+width,right*1080)-Math.max(left,x*1080);
+    const h=Math.min(top+height,bottom*1920)-Math.max(top,y*1920);
+    return w>0&&h>0?Math.max(w/width,h/height):0;
   }).filter(n=>n>0);
   if(!sizes.length)return 'Empty display';
   if(Math.max(...sizes)<.65)return 'Small subject · try a closer view';
@@ -85,6 +87,13 @@ export function reviewFrames(scene,checkpoints=[]){
     first:Math.ceil(m.enter*count),
     end:Math.ceil(Math.min(m.exit??1,cues[i+1]?.enter??1)*count)
   })).filter(w=>w.end>w.first).sort((a,b)=>(b.end-b.first)-(a.end-a.first));
+  // Named sections need a representative pose even in a long master.
+  if(cues.some(m=>m.id.startsWith('section-'))){
+    for(const {first,end} of windows){
+      if(frames.size>=24)break;
+      if(![...frames].some(f=>f>=first+1&&f<end))frames.add(Math.floor((first+end)/2));
+    }
+  }
   for(const {first,end} of windows){
     const span=end-first;
     const splits=span>=3*fps?2:1;

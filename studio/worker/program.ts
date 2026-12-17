@@ -32,8 +32,11 @@ export function evaluateProgram(program:Program, environment:Environment, width:
   const focus=dialogue?.role;
   const highlight=focus==='signal'?rust:sky;
   const seconds=Math.min(elapsed,.98)*duration;
-  const viewport=cabinet(d,program.title,Math.min(1,elapsed/(cue?.exit!=null?1:.92)),cue?.text??(marks.some(m=>m.kind==='simulation')?'':'PLAYBACK'),
+  const full=environment==='systems-dark'&&program.portrait.some(m=>m.kind==='sketch');
+  const viewport=full?{left:0,top:0,width:d.w,height:d.h,screen:'#10131c',
+    paint:{ink:'#fff7df',surface:'#383360',accent:'#ffce28',signal:'#ff508b'}}:cabinet(d,program.title,Math.min(1,elapsed/(cue?.exit!=null?1:.92)),cue?.text??(marks.some(m=>m.kind==='simulation')?'':'PLAYBACK'),
     cue?'cue-'+cue.id:'caption',environment==='workshop');
+  if(full)d.layer('background','Systems Canvas',()=>d.rect(0,0,d.w,d.h,viewport.screen),{elements:false});
   const roles={...viewport.paint};
   if(style)for(const key of Object.keys(roles) as (keyof typeof roles)[]){
     roles[key]=readable(style[key],viewport.screen,roles[key]);

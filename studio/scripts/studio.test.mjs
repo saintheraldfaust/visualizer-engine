@@ -850,3 +850,62 @@ test('editor proof covers long action beats even alongside many short cues',asyn
     assert.ok(samples.some(time=>time>=from&&time<to));
   }
 });
+
+test('export dialog maps named sections and rejects reversed custom bounds',async()=>{
+  const {creativeThief}=await import('../examples/creative-thief.mjs');
+  const browser=await chromium.launch();
+  try{
+    const page=await browser.newPage();
+    await page.addInitScript(scene=>{
+      window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
+        if(command==='projects')return ['music'];
+        if(command==='open_project')return {project:'music',revision:'r-1',scene};
+        if(command==='project_revisions')return ['r-1'];
+        if(command==='asset_library')return [];
+        if(command==='render_preview')return {parts:[],image:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'};
+        if(command==='plugin:dialog|open')return '/tmp';
+        if(command==='export_revision'){window.request=args;return {frameCount:120,file:'selected.mp4'};}
+        return null;
+      }};
+    },creativeThief);
+    await page.route('http://studio.test/**',route=>{
+      const name=new URL(route.request().url()).pathname.slice(1)||'index.html';
+      return route.fulfill({path:fileURLToPath(new URL('../dist/'+name,import.meta.url))});
+    });
+    await page.goto('http://studio.test/');
+    await page.locator('#export').click({timeout:8000});
+    const select=page.locator('#export-range');
+    assert.equal(await select.inputValue(),'0,2015');
+    assert.equal(await select.locator('option').count(),19);
+    await select.selectOption('1176,1295');
+    assert.match(await select.locator('option:checked').textContent(),/Dance/);
+    await page.locator('#through').selectOption('1559');
+    assert.equal(await page.locator('#last-frame').inputValue(),'1559');
+    await select.selectOption('custom');
+    await page.locator('#last-frame').fill('17');
+    assert.equal(await page.locator('#last-frame').evaluate(el=>el.checkValidity()),false);
+    await select.selectOption('1176,1295');
+    await page.locator('#delivery button[value="save"]').click();
+    await page.waitForFunction(()=>window.request);
+    const args=await page.evaluate(()=>window.request);
+    assert.deepEqual([args.startFrame,args.endFrame],[1176,1296]);
+  }finally{await browser.close();}
+});
+
+test('a range preserves the source pose and does not restart the title sound',async()=>{
+  const {creativeThief}=await import('../examples/creative-thief.mjs');
+  const folder=await mkdtemp(join(tmpdir(),'studio-section-'));
+  try{
+    function render(startFrame,endFrame){
+      const output=join(folder,startFrame+'.mp4');
+      const request={scene:creativeThief,startFrame,endFrame,output,codec:'h264',resolution:270,ffmpeg:'ffmpeg',ffprobe:'ffprobe'};
+      const result=JSON.parse(execFileSync(process.execPath,[runtime,'export'],{input:JSON.stringify(request),encoding:'utf8'}));
+      assert.equal(result.value.frameCount,endFrame-startFrame);
+      const streams=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',output])).streams;
+      const pixel=execFileSync('ffmpeg',['-loglevel','error','-i',output,'-frames:v','1','-vf','crop=20:20:10:10,scale=1:1','-pix_fmt','rgb24','-f','rawvideo','-']);
+      return [streams.some(s=>s.codec_type==='audio'),pixel[0]];
+    }
+    const [intro,night]=render(0,6),[dance,cream]=render(1176,1182);
+    assert.ok(intro&&!dance&&night<60&&cream>210);
+  }finally{await rm(folder,{recursive:true,force:true});}
+});

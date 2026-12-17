@@ -1,3 +1,4 @@
+import {creativeThief} from '../examples/creative-thief.mjs';
 import {clockStudy} from '../examples/clock-study.mjs';
 import {cp, mkdir, readFile, readdir, writeFile} from 'node:fs/promises';
 import {build} from 'esbuild';
@@ -11,6 +12,8 @@ const runtime = resolve(resources,'runtime');
 const creative = resolve(resources,'creative');
 const dist = resolve(dir,'dist');
 for (const path of [runtime, creative, dist]) await mkdir(path,{recursive:true});
+await writeFile(resolve(resources,'creative-thief.scene.json'),JSON.stringify(creativeThief,null,2));
+await cp(resolve(dir,'worker/sound.mjs'),resolve(runtime,'sound.mjs'));
 await writeFile(resolve(resources,'clock-study.scene.json'),JSON.stringify(clockStudy,null,2));
 for (const source of ['index.html','studio.css']) await cp(resolve(dir,'src',source),resolve(dist,source));
 await build({loader:{'.png':'dataurl','.svg':'text'},entryPoints:[resolve(dir,'src/studio.mjs')],bundle:true,format:'esm',outfile:resolve(dist,'studio.js'),logLevel:'warning'});

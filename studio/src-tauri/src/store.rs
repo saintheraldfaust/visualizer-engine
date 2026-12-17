@@ -229,7 +229,7 @@ pub fn requested_duration(text: &str) -> Option<f64> {
                 "s" | "sec" | "secs" | "second" | "seconds" => n,
                 _ => continue,
             };
-            if !(3.0..=60.0).contains(&seconds) {
+            if !(3.0..=600.0).contains(&seconds) {
                 continue;
             }
             let before = &words[..i];
@@ -353,7 +353,7 @@ impl Scene {
                 "target duration" | "duration" => {
                     let range = value.split(|c: char| !c.is_ascii_digit() && c != '.');
                     if let Some(duration) = range.filter_map(|n| n.parse::<f64>().ok()).last() {
-                        if (3.0..=60.0).contains(&duration) {
+                        if (3.0..=600.0).contains(&duration) {
                             self.duration_seconds = duration;
                         }
                     }
@@ -422,6 +422,7 @@ impl Scene {
             return Err("This studio release supports version 1 study packages.".into());
         }
         let allowed_environment = match self.activity.as_str() {
+            "custom" if self.environment == "systems-dark" => true,
             "brief" | "shuffle" | "custom" => {
                 matches!(self.environment.as_str(), "arcade" | "workshop" | "exhibit")
             }
@@ -459,13 +460,13 @@ impl Scene {
                 return Err("Use up to 60 characters of single-line text per ending line.".into());
             }
         }
-        if !(3.0..=60.0).contains(&self.duration_seconds)
+        if !(3.0..=600.0).contains(&self.duration_seconds)
             || !matches!(
                 (self.fps.numerator, self.fps.denominator),
                 (24 | 25 | 30 | 50 | 60, 1) | (24_000 | 30_000 | 60_000, 1001)
             )
         {
-            return Err("Choose a duration of 3–60 seconds and a supported frame rate.".into());
+            return Err("Choose a duration of 3–600 seconds and a supported frame rate.".into());
         }
         if !identifier(&self.brief.project_id) || !identifier(&self.brief.script_segment_id) {
             return Err("The source project or segment ID is invalid.".into());
@@ -714,6 +715,7 @@ mod example_tests {
             ("Compare two routes in 20s", 20.),
             ("Explain compounding in 30s.", 30.),
             ("Make a video about rivers in one minute!", 60.),
+            ("An 80 second video", 80.),
             ("A 12.5-second clip", 12.5),
             ("Generate an animation lasting 15 secs.", 15.),
         ] {
@@ -722,7 +724,7 @@ mod example_tests {
         for line in [
             "The ball drops in 4 seconds.",
             "24 hours in a day",
-            "An 80 second video",
+            "A 601 second video",
         ] {
             assert_eq!(requested_duration(line), None);
         }

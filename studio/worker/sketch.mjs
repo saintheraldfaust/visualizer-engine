@@ -52,6 +52,6 @@ export function drawSketch(d,source,t,D,viewport,graph){
   }
   const first=d.marks.length;
   for(const [id,{name,items}] of groups)d.layer('program/'+id,name,()=>items.forEach(draw=>draw()),{elements:false});
-  const clip=[left+3,top+3,W-6,H-6,15];
+  const clip=left===0&&top===0?[0,0,W,H,0]:[left+3,top+3,W-6,H-6,15];
   for(const mark of d.marks.slice(first))mark.clip=clip;
 }

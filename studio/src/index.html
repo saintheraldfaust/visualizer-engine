@@ -96,7 +96,7 @@
     <details id="shot-library"><summary>Library assets</summary><p>Replaces matching elements already in the shot.</p><div id="shot-designs"></div></details>
     <label id="artwork-field">Object style<select id="artwork"><option value="dimensional">Dimensional</option><option value="flat">Flat</option></select></label>
     <div class="pair">
-      <label>Duration · s<input id="duration" type="number" min="3" max="60" step=".25"></label>
+      <label>Duration · s<input id="duration" type="number" min="3" max="600" step=".25"></label>
       <label>Frame rate<select id="fps"><option value="24/1">24</option><option value="25/1">25</option><option value="30/1">30</option><option value="50/1">50</option><option value="60/1">60</option><option value="24000/1001">23.976</option><option value="30000/1001">29.97</option><option value="60000/1001">59.94</option></select></label>
     </div>
     <label id="seed-field">Shuffle seed<input id="seed" type="number" min="0" max="4294967295"></label>
@@ -208,11 +208,18 @@
 </dialog>
 <dialog id="delivery" aria-labelledby="delivery-title">
   <form method="dialog">
-    <h2 id="delivery-title">Export shot</h2>
+    <h2 id="delivery-title">Export video</h2>
     <p id="delivery-profile" class="hint"></p>
+    <label>Range<select id="export-range"></select></label>
+    <label id="through-field" hidden>Through<select id="through"></select></label>
+    <div id="bounds" class="pair">
+      <label>First frame<input id="first-frame" type="number" required min="0" step="1"></label>
+      <label>Last frame · included<input id="last-frame" type="number" required min="0" step="1"></label>
+    </div>
+    <p class="hint" id="range-time"></p>
     <label>Codec<select id="codec"><option value="h264">H.264 MP4</option><option value="prores-hq">ProRes 422 HQ</option><option id="alpha-option" value="prores-alpha">ProRes 4444 · Alpha</option></select></label>
     <label>Resolution<select id="resolution"><option value="1080">1080 short side</option><option value="2160">2160 short side · 4K</option></select></label>
-    <div class="dialog-actions"><button value="cancel">Cancel</button><button class="accent" value="save">Choose folder…</button></div>
+    <div class="dialog-actions"><button value="cancel" formnovalidate>Cancel</button><button class="accent" value="save">Choose folder…</button></div>
   </form>
 </dialog>
 <dialog id="examples-dialog" aria-labelledby="examples-heading">

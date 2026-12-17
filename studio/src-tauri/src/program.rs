@@ -7,11 +7,19 @@ use std::collections::BTreeSet;
 pub struct Program {
     title: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    sound: Option<Sound>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     presentation: Option<Presentation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     style: Option<Style>,
     portrait: Vec<Mark>,
     landscape: Vec<Mark>,
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+enum Sound {
+    Pocket,
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]

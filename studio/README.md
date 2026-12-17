@@ -48,3 +48,7 @@ Open **Assets** to choose **Characters** or **Narrative**. The Arcade and Blue G
 ## Shorts review
 
 Open **Examples → Problem finding · Clock sketches** and choose **Shorts**. This switches the shot to portrait and limits the preview to phone width. Pause or scrub to check subject size. The project proof command also creates a `phone.jpg` sheet with 360 × 640 frames and a `phone-review.txt` report. Review the action in each frame before reading the caption.
+
+## Export a section
+
+Open **Examples → Creative thief · Pocket player** for an 84-second master with 17 sections. Select **Export → Whole video** for the complete edit. Choose a starting section and use **Through** to include consecutive sections, or choose **Custom frames** to enter exact bounds. Frame numbering starts at zero. The last displayed frame is included. The export record stores an exclusive `endFrame`. Selecting a range leaves the saved timeline unchanged.

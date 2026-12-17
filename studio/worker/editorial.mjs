@@ -1,3 +1,4 @@
+import {pocket,sampleRate} from './sound.mjs';
 import {reviewFrames,phoneReview} from './proof.mjs';
 import {chromium} from 'playwright-core';
 import {access,readFile,rename,unlink,writeFile} from 'node:fs/promises';
@@ -65,10 +66,16 @@ async function checksum(file) {
 async function renderExport(request) {
   const {scene,output,codec,ffmpeg,ffprobe,control,resolution=1080}=request;
   const [width,height]=dimensions(scene.aspect,false,resolution);
-  const count=finiteFrames(scene);
+  const total=finiteFrames(scene);
+  const {startFrame=0,endFrame=total}=request;
+  if(!Number.isInteger(startFrame)||!Number.isInteger(endFrame)||startFrame<0||startFrame>=endFrame||endFrame>total)
+    throw Error('Invalid export frame range');
+  const count=endFrame-startFrame;
   const isMov=codec!=='h264';
   const alpha=codec==='prores-alpha';
+  const sound=scene.program?.sound==='pocket';
   const partial=`${output}.${randomUUID()}.partial.${isMov?'mov':'mp4'}`;
+  const pcm=partial+'.pcm';
   const {page,browser}=await openStage();
   try {
     const rec709=output=>'scale=out_color_matrix=bt709:out_range=tv,format=yuv444p10le,colorspace=ispace=bt709:iprimaries=bt709:itrc=srgb:irange=tv:all=bt709:range=tv:format='+output;
@@ -78,8 +85,19 @@ async function renderExport(request) {
     const encoder=isMov
       ? ['-c:v','prores_ks','-profile:v',alpha?'4':'3',...(alpha?['-alpha_bits','16']:[])]
       : ['-c:v','libx264','-preset','veryfast','-crf','16','-movflags','+faststart'];
+    const audio=['-an'];
+    if(sound){
+      const hz=scene.fps.numerator/scene.fps.denominator;
+      const offset=Math.round(startFrame*sampleRate/hz);
+      const samples=pocket().subarray(offset,offset+Math.round(count*sampleRate/hz));
+      if(samples.length){
+        await writeFile(pcm,samples);
+        audio.splice(0,1,'-f','f32le','-ar',String(sampleRate),'-ac','1','-i',pcm,
+          '-af','apad=whole_len='+Math.round(count*sampleRate/hz),'-c:a',isMov?'pcm_s16le':'aac');
+      }
+    }
     const args=['-loglevel','error','-n','-f','image2pipe','-c:v','png','-framerate',`${scene.fps.numerator}/${scene.fps.denominator}`,
-      '-i','pipe:0','-an','-vf',conversion,...encoder,'-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709',partial];
+      '-i','pipe:0',...audio,'-vf',conversion,...encoder,'-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709',partial];
     const process=spawn(ffmpeg,args,{stdio:['pipe','ignore','pipe']});
     const closed=once(process,'close');
     let stderr='';
@@ -88,7 +106,7 @@ async function renderExport(request) {
       for(let frame=0;frame<count;frame++){
         if(await cancelled(control))throw new Error('Export cancelled.');
         if(frame%12===0)await progress(control,frame,count);
-        yield Buffer.from(await draw(page,{scene,frame,resolution,alpha}),'base64');
+        yield Buffer.from(await draw(page,{scene,frame:startFrame+frame,resolution,alpha}),'base64');
       }
       await progress(control,count,count);
     }
@@ -107,10 +125,11 @@ async function renderExport(request) {
     const hash=await checksum(partial);
     if(await cancelled(control))throw new Error('Export cancelled.');
     await rename(partial,output);
-    return {file:output,width,height,frameCount:count,fps:scene.fps,durationSeconds:count*scene.fps.denominator/scene.fps.numerator,
+    return {file:output,width,height,frameCount:count,startFrame,endFrame,fps:scene.fps,durationSeconds:count*scene.fps.denominator/scene.fps.numerator,
       codec:info.codec_name,pixelFormat:info.pix_fmt,colorSpace:info.color_space,alpha:alpha?'straight':'none',checksum:hash,browser:browser.version()};
   } finally {
     await browser.close();
+    if(sound)await unlink(pcm).catch(()=>{});
     await unlink(partial).catch(()=>{});
   }
 }
