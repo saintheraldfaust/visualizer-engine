@@ -28,7 +28,7 @@ export function readable(color:string,ground:string,fallback:string){
 // Coordinates in an authored program are local to the display, in both formats.
 export const displaySize=(tall:boolean)=>tall?[872,1080] as const:[1548,508] as const;
 
-export function cabinet(d:Drawing,title:string,progress:number,caption:string,id:string,environment:string){
+export function cabinet(d:Drawing,title:string,progress:number,caption:string,id:string,environment:string,motion:ReturnType<typeof import('./player-motion.mjs').performanceAt>){
   const graph=environment==='workshop';
   const black=graph?'#092046':'#101010';
   const paper=graph?'#cceaff':yellow,screen=graph?'#f5fbff':'#151515';
@@ -39,7 +39,7 @@ export function cabinet(d:Drawing,title:string,progress:number,caption:string,id
   const left=x+pad,top=y+(tall?122:112),[width,height]=displaySize(tall);
   if(isHardware(environment)){
     const view={left,top,width,height,screen,paint};
-    hardware(d,environment,title,progress,caption,id,view);
+    hardware(d,environment,title,progress,caption,id,view,motion);
     return view;
   }
   const controls=top+height+(tall?40:34),bottom=y+h-pad;

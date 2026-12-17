@@ -997,3 +997,16 @@ test('sound library inserts, updates and removes a timed effect',async()=>{
     await page.waitForFunction(()=>window.soundPreview.length===0);
   }finally{await browser.close();}
 });
+
+test('player motion follows master time, settles and respects dialogue holds',async()=>{
+  const {performanceAt}=await import('../worker/player-motion.mjs');
+  const {clockStudy}=await import('../examples/clock-study.mjs');
+  const at=t=>performanceAt(clockStudy.program,'handheld',t,30,'portrait');
+  const peak=at(20.3).press;
+  assert.ok(peak>.7);
+  assert.equal(at(20.9).press,0);
+  assert.equal(at(24.4).gain,0);
+  assert.equal(at(20.3).press,peak);
+  assert.ok(at(20.6).phase(.1,.67)>0);
+  assert.equal(at(21.5).phase(.1,.67),1);
+});

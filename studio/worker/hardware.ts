@@ -1,3 +1,4 @@
+import {current,performanceAt} from './player-motion.mjs';
 import {drawing} from '../../proofs/src/drawing.mjs';
 import {grid} from '../../proofs/src/shuffle.mjs';
 
@@ -12,7 +13,7 @@ export function isHardware(key:string):key is Finish{return Object.hasOwn(finish
 // Keep the stage and layer addresses shared with Arcade. All depth is drawn
 // outside the artwork window, so a change of housing leaves the film intact.
 export function hardware(d:ReturnType<typeof drawing>,kind:Finish,title:string,
-  progress:number,caption:string,id:string,view:{left:number,top:number,width:number,height:number,screen:string}){
+  progress:number,caption:string,id:string,view:{left:number,top:number,width:number,height:number,screen:string},m:ReturnType<typeof performanceAt>){
   const [name,bg,rule,face,side,lit]=finishes[kind];
   const {left:L,top:T,width:W,height:H}=view,R=L+W,B=T+H;
   const pad=kind==='handheld',pcb=kind==='circuit',tall=d.w<d.h;
@@ -59,11 +60,22 @@ export function hardware(d:ReturnType<typeof drawing>,kind:Finish,title:string,
     box(x+13,y+12,w-26,h-41,'none',round-9,5,lit);
     const header=(y+T)/2;
     if(pad){
-      // Parallel rim reflections and the cavity between the screw posts.
-      for(const a of [x+18,x+w-30]){
-        box(a,T+16,12,H-32,'#532277',6);
-        box(a+2,T+29,5,H-58,'#f5ccff',3);
+      // Feed the button bank into two side channels beneath the shell.
+      // Run the third conductor across the lower contact strip.
+      for(const [i,color] of ['#ff475e','#ffdf26','#59ff9b'].entries()){
+        const edge=i===0?L-31:R+30;
+        const ground=base-(tall?185:153);
+        const path=i===2
+          ? [[mid+85,ground],[mid+119,ground],[mid+159,ground-40],[mid+159,B+118],[mid+193,B+84],[R-55,B+84]]
+          : [[mid+(i?1:-1)*(tall?275:450),ground],[edge+(i?-32:32),ground],
+             [edge,ground-32],[edge,T+50],[edge+(i?-55:55),T-5],[mid,T-5]];
+        const route='M'+path.map(p=>p.join(' ')).join('L');
+        line(route,side,13);
+        line(route,color+'88',8);
+        if(m.enabled('signal'))current(d,path,m.ambient?(m.rest-i*.09)/.92:m.phase(.08+i*.07,i===2?.34:.67),color,12,m.gain);
       }
+      // Parallel rim reflections and the cavity between the screw posts.
+      for(const a of [L-39,R+37])box(a,T+46,4,H-92,'#f5ccff88',2);
       for(const a of [L+103,R-164]){
         box(a,B+17,61,24,'#50237399',5,3,lit);
         box(a+8,B+18,43,6,'#e9b9ff',3);
@@ -91,6 +103,11 @@ export function hardware(d:ReturnType<typeof drawing>,kind:Finish,title:string,
         }
       }
       for(let i=-2;i<=2;i++)box(mid+125*i-7,y+14,14,h-45,'#fcd9ff37',6);
+      for(let i=0;i<3;i++){
+        const u=mid-32+i*32;
+        dot(u,header+47,8,ink);
+        dot(u,header+47,4+4*m.pulse(i),['#ff475e','#ffdd26','#59ff9b'][i]);
+      }
       box(L+117,header-35,W-234,70,'#50237399',18,4,lit);
     }else if(pcb){
       screw(L+22,header);screw(R-22,header);
@@ -137,14 +154,21 @@ export function hardware(d:ReturnType<typeof drawing>,kind:Finish,title:string,
     if(pad){
       const a=mid-spread;
       dot(a,controlY,95,'#51226aa6',5,lit);
-      const plus=`M${a-32} ${controlY-77}h64v45h45v64h-45v45h-64v-45h-45v-64h45Z`;
+      const tilt=m.enabled('tilt')?m.pressure(.055)*(m.index%2?1:-1):0;
+      const plus=`M${a-32} ${controlY-77+tilt*6}h64v45h45v64h-45v45h-64v-45h-45v-64h45Z`;
+      const first=d.marks.length;
       d.path(plus,ink,15,'#383549');line(`M${a-26} ${controlY-71}h52M${a-70} ${controlY-26}h52`,'#85819b',6);
       dot(a,controlY,21,'#242134');
+      for(const mark of d.marks.slice(first)){
+        const shear=tilt*.105;
+        mark.matrix=[1,shear,0,1,0,-a*shear];
+      }
       for(const sign of [-1,1]){
         const u=mid+spread+sign*50,v=controlY-sign*37;
         dot(u,v,58,side,4,lit);dot(u,v+5,48,ink);
-        dot(u,v-3,46,'#e28a05',5);dot(u,v-9,40,gold);
-        line(`M${u-28} ${v-21}q9 -21 37 -18`,white,6);
+        const travel=m.enabled('secondary')?m.pressure((m.index%2?1:-1)===sign?0:.14)*12:0;
+        dot(u,v-3+travel*.4,46,'#e28a05',5);dot(u,v-9+travel,40-travel*.14,gold);
+        line(`M${u-28} ${v-21+travel}q9 -21 37 -18`,white,6);
       }
     }else if(pcb){
       for(const sign of [-1,1]){
@@ -176,10 +200,11 @@ export function hardware(d:ReturnType<typeof drawing>,kind:Finish,title:string,
     }
     const key=tall?148:108;
     box(mid-key/2-8,cy-key/2-6,key+16,key+20,ink,29);
+    const travel=pad?m.press*13:0;
     box(mid-key/2,cy-key/2,key,key,'#af1536',23);
-    box(mid-key/2,cy-key/2-5,key,key-11,red,21,4);
-    line(`M${mid-key/2+14} ${cy-key/2+13}q3 -8 14 -8h${key-47}`,'#ff918a',6);
-    d.path(`M${mid-20} ${cy-46}l60 38-60 38Z`,ink,5,white);
+    box(mid-key/2,cy-key/2-5+travel,key,key-11-travel*.3,red,21,4);
+    line(`M${mid-key/2+14} ${cy-key/2+13+travel}q3 -8 14 -8h${key-47}`,'#ff918a',6);
+    d.path(`M${mid-20} ${cy-46+travel*.8}l60 38-60 38Z`,ink,5,white);
     if(caption){
       const v=base-(tall?61:52),cw=caption.length<=15?312:Math.min(560,W-240);
       box(mid-cw/2,v-26,cw,50,ink,14,3,lit);

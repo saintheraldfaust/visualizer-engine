@@ -1,3 +1,4 @@
+import {performanceAt} from './player-motion.mjs';
 import {drawSketch} from './sketch.mjs';
 import {simulate} from './simulation';
 import {solar} from './solar.mjs';
@@ -37,7 +38,8 @@ export function evaluateProgram(program:Program, environment:Environment, width:
   const caption=cue?.id.startsWith('section-')?clock(elapsed*duration)+'  /  '+clock(duration):
     cue?.text??'';
   const viewport=cabinet(d,program.title,Math.min(1,elapsed/(cue?.exit!=null?1:.92)),caption,
-    cue?'cue-'+cue.id:'caption',environment);
+    cue?'cue-'+cue.id:'caption',environment,
+    performanceAt(program,environment,elapsed*duration,duration,portrait?'portrait':'landscape'));
   const roles={...viewport.paint};
   if(style)for(const key of Object.keys(roles) as (keyof typeof roles)[]){
     roles[key]=readable(style[key],viewport.screen,roles[key]);
