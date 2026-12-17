@@ -1,4 +1,4 @@
-import {current,performanceAt} from './player-motion.mjs';
+import {current,performanceAt,reflection} from './player-motion.mjs';
 import {drawing} from '../../proofs/src/drawing.mjs';
 import {grid} from '../../proofs/src/shuffle.mjs';
 
@@ -36,19 +36,32 @@ export function hardware(d:ReturnType<typeof drawing>,kind:Finish,title:string,
     box(a+13,cy-44,width-26,33,ink,8);
     line(`M${a+24} ${cy-31}h${width-48}`,'#534658',5);
     box(a+width-91,cy+3,77,39,ink,8);
-    box(a+width-86,cy+6,67,25,face,6,3,side);
-    line(`M${a+width-76} ${cy+12}h47`,lit,4);
+    const push=m.enabled('secondary')?m.pressure(.11)*7:0;
+    box(a+width-86,cy+6+push,67,25-push*.45,face,6,3,side);
+    line(`M${a+width-76} ${cy+12+push}h47`,lit,4);
     box(a+17,cy+11,46,21,ink,7);
-    box(a+22,cy+15,36,12,'#69dc79',4);
+    const activity=Math.max(m.pulse(),m.pulse(4),m.pulse(6));
+    box(a+22,cy+15,36,12,activity>.25?'#9dff64':'#389f62',4);
+    if(activity>.01)box(a+25,cy+16,29*activity,5,white,2);
   }
   function chip(a:number,b:number){
     for(let i=-3;i<=3;i++)box(a+18*i-5,b-39,10,78,gold,3,2);
     box(a-78,b-27,156,58,ink,9);box(a-72,b-24,144,46,'#383646',6);
     line(`M${a-60} ${b-18}h116`,'#656477',4);dot(a-53,b+6,6,ink);
+    for(let i=-3;i<=3;i++){
+      const power=m.pulse(i+3);
+      if(power>.02)box(a+18*i-5,b-39,10,12,white,2);
+    }
+    dot(a-53,b+6,4+m.pulse(6)*5,m.pulse(6)>.25?'#77ff81':'#15583c');
   }
-  function trace(a:number,b:number,dir:number,len:number){
+  function trace(a:number,b:number,dir:number,len:number,lane:number){
     const path=`M${a} ${b}h${dir*len}l${dir*26} -26h${dir*42}`;
     line(path,side,11);line(path,gold,5);
+    if(m.enabled('signal')){
+      const points=[[a,b],[a+dir*len,b],[a+dir*(len+26),b-26],[a+dir*(len+68),b-26]];
+      const t=m.ambient?(m.rest-lane*.09)/.63:m.phase(.07+lane*.095,.46);
+      current(d,lane===2?points.reverse():points,t,['#ff534b','#ffec35','#77ff81'][lane],12,m.gain);
+    }
     dot(a+dir*(len+68),b-26,10,gold);dot(a+dir*(len+68),b-26,5,side);
   }
   d.layer('background',name+' paper',()=>box(0,0,d.w,d.h,bg),{elements:false});
@@ -112,11 +125,15 @@ export function hardware(d:ReturnType<typeof drawing>,kind:Finish,title:string,
     }else if(pcb){
       screw(L+22,header);screw(R-22,header);
       chip(R-190,header);
-      for(let i=0;i<3;i++)trace(R-270,header+28-i*16,-1,45+i*15);
+      for(let i=0;i<3;i++)trace(R-270,header+28-i*16,-1,45+i*15,i);
     }else{
       for(const [i,c] of ['#ff3748','#ff821c',gold,'#25af76','#2483ef'].entries())
         line(`M${x+17} ${header+7+12*i}l38 -38h${tall?149:285}`,c,12);
       // Countersunk vents and a two-tone lip on the CRT recess.
+      if(m.enabled('signal'))for(let i=0;i<5;i++){
+        const flash=m.flash(.07+i*.08,.22);
+        if(flash>.01)line(`M${x+55} ${header-31+12*i}h${tall?149:285}`,white,11*flash);
+      }
       for(let i=0;i<7;i++){
         const a=R-167+25*i;
         box(a,header-31,14,65,white,7,5,lit);
@@ -173,12 +190,13 @@ export function hardware(d:ReturnType<typeof drawing>,kind:Finish,title:string,
     }else if(pcb){
       for(const sign of [-1,1]){
         const a=mid+spread*sign;
-        for(let i=0;i<3;i++)trace(a-44*sign,controlY+24-i*22,-sign,29+13*i);
+        for(let i=0;i<3;i++)trace(a-44*sign,controlY+24-i*22,-sign,29+13*i,i);
         box(a-53,controlY-80,106,160,'#c19960',12,6);
         box(a-41,controlY-65,82,130,ink,9);
         box(a-34,controlY-58,68,116,'#a81938',6);
-        box(a-34,controlY-58,68,72,red,6,4);
-        line(`M${a-26} ${controlY-49}h52`,'#ff9d90',6);
+        const dip=m.enabled('secondary')?m.pressure(sign<0?0:.12):0;
+        box(a-34,controlY-58+32*dip,68,72+8*dip,red,6,4);
+        line(`M${a-26} ${controlY-49+32*dip}h52`,'#ff9d90',6);
         screw(sign<0?L+20:R-20,base-74);
       }
     }else{
@@ -200,11 +218,13 @@ export function hardware(d:ReturnType<typeof drawing>,kind:Finish,title:string,
     }
     const key=tall?148:108;
     box(mid-key/2-8,cy-key/2-6,key+16,key+20,ink,29);
-    const travel=pad?m.press*13:0;
+    const travel=m.press*13;
     box(mid-key/2,cy-key/2,key,key,'#af1536',23);
     box(mid-key/2,cy-key/2-5+travel,key,key-11-travel*.3,red,21,4);
     line(`M${mid-key/2+14} ${cy-key/2+13+travel}q3 -8 14 -8h${key-47}`,'#ff918a',6);
     d.path(`M${mid-20} ${cy-46+travel*.8}l60 38-60 38Z`,ink,5,white);
+    reflection(d,m,L+18,y+17,W-36,tall?17:12);
+    reflection(d,m,L+34,B+26,W-68,tall?19:8);
     if(caption){
       const v=base-(tall?61:52),cw=caption.length<=15?312:Math.min(560,W-240);
       box(mid-cw/2,v-26,cw,50,ink,14,3,lit);

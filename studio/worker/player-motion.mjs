@@ -81,3 +81,16 @@ export function current(d,points,t,color,width,power){
     }
   }
 }
+
+// A broad reflection and a thin following catchlight stay inside one rail.
+// Clip the strips geometrically so paths never extend across the artwork.
+export function reflection(d,m,x,y,w,h){
+  if(m.shine<=0||m.shine>=1)return;
+  const center=(w+240)*m.shine-110;
+  for(const [offset,width,opacity] of [[0,77,.31],[-27,13,.6]]){
+    const a=center+offset,b=a+width,skew=h*.55;
+    const fit=n=>x+Math.max(0,Math.min(w,n));
+    const alpha=Math.round(255*opacity*m.gain).toString(16).padStart(2,'0');
+    d.path(`M${fit(a)} ${y}H${fit(b)}L${fit(b-skew)} ${y+h}H${fit(a-skew)}Z`,'none',0,'#ffffff'+alpha);
+  }
+}

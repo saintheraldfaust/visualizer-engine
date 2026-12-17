@@ -1,3 +1,4 @@
+import {reflection} from './player-motion.mjs';
 import {drawing} from '../../proofs/src/drawing.mjs';
 import {isHardware,hardware} from './hardware';
 import {grid} from '../../proofs/src/shuffle.mjs';
@@ -54,7 +55,8 @@ export function cabinet(d:Drawing,title:string,progress:number,caption:string,id
     d.rect(x,y,w,h,graph?'#144ac2':'#6021b9',black,line,44);
     d.layer('title','Console title',()=>d.label('H.F. / '+title.toUpperCase(),left,top-38,tall?44:48,'#ffffff','Pixelify','start',width-195),{elements:false});
     for(const [i,color] of [pink,yellow,blue,green].entries()){
-      d.rect(left+width-146+i*40,top-70,26,34,color,null,0,5);
+      const power=motion.pulse(i);
+      d.rect(left+width-146+i*40,top-70-power*5,26,34+power*10,color,power>.1?'#fffbd2':null,power*5,5);
     }
     d.rect(left,top,width,height,screen,black,7,18);
     if(graph)d.layer('paper','Display grid',()=>{
@@ -67,8 +69,9 @@ export function cabinet(d:Drawing,title:string,progress:number,caption:string,id
         d.path(`M${left+5} ${v}h${width-10}`,i%4?'#e0eef9':'#c5def5',2);
       }
     },{elements:false});
-    d.rect(left,controls,button,panelH,yellow,black,line,20);
-    const cx=left+button/2,cy=controls+panelH*.39,r=tall?68:64;
+    const depth=motion.press*14;
+    d.rect(left,controls+depth,button,panelH-depth,yellow,black,line,20);
+    const cx=left+button/2,cy=controls+panelH*.39+depth,r=(tall?68:64)-depth*.26;
     d.circle(cx,cy,r,black);
     d.path(`M${cx-19} ${cy-32}l54 32-54 32Z`,yellow,2,yellow);
     d.label('PLAY',cx,cy+r+42,34,black,'SpaceMono','middle');
@@ -77,9 +80,22 @@ export function cabinet(d:Drawing,title:string,progress:number,caption:string,id
     if(caption)d.layer(id,'Readout',()=>d.label(caption,start,controls+panelH*(tall ? .34 : .30),tall?51:49,black,'Barlow','start',end-start),{elements:false});
     d.rect(start,rail-9,end-start,18,black);
     for(let i=0;i<=8;i++)d.rect(start+(end-start)*i/8-2,rail+19,4,14,black);
-    d.layer('playhead','Sequence position',()=>d.rect(start+(end-start)*progress-31,rail-40,62,80,graph?'#ff6934':pink,black,9,10),{elements:false});
+    const click=motion.enabled('secondary')?motion.pressure(.075)*11:0;
+    d.layer('playhead','Sequence position',()=>d.rect(start+(end-start)*progress-31,rail-40+click,62,80-click,graph?'#ff6934':pink,black,9,10),{elements:false});
     d.label('START',start, bottom-14,26,black,'SpaceMono');
     d.label('END',end,bottom-14,26,black,'SpaceMono','end');
+    d.layer('response','Panel response',()=>{
+      if(motion.enabled('signal')){
+        const t=motion.ambient?motion.rest/1.15:motion.phase(.07,.58);
+        for(let i=0;i<=8;i++){
+          const power=Math.max(0,1-Math.abs(t*11-i-1))*motion.gain;
+          if(power>0)d.rect(start+(end-start)*i/8-3,rail+19,6,14+power*13,graph?'#ff6934':pink);
+        }
+      }
+      if(depth>0)d.rect(left+10,controls+3,button-20,depth,black,null,0,5);
+      reflection(d,motion,left,y+12,width,15);
+      reflection(d,motion,left,controls-26,width,13);
+    },{elements:false});
   });
   return {left,top,width,height,screen,paint};
 }
