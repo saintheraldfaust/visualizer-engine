@@ -185,6 +185,7 @@ pub fn identifier(value: &str) -> bool {
 
 // Only interpret time as a delivery instruction in a request context. A
 // narrated event ("the ball drops in 4 seconds") has its own timing.
+#[cfg(test)]
 pub fn requested_duration(text: &str) -> Option<f64> {
     let lower = text.to_ascii_lowercase().replace(['-', '–'], " ");
     let media = [
@@ -195,6 +196,13 @@ pub fn requested_duration(text: &str) -> Option<f64> {
         "explainer",
         "sequence",
         "film",
+        "countdown",
+        "intro",
+        "outro",
+        "reel",
+        "loop",
+        "promo",
+        "teaser",
     ];
     for line in lower.lines() {
         let words: Vec<_> = line
@@ -295,6 +303,7 @@ impl Scene {
         }
     }
 
+    #[cfg(test)]
     pub fn set_script(&mut self, title: String, script: String, direction: String) {
         // A structured duration below still takes precedence.
         if let Some(seconds) =
@@ -699,6 +708,9 @@ mod example_tests {
                 12.,
             ),
             ("Animate a clock over 9 seconds", 9.),
+            ("Create a 6 second countdown from 5 to 1", 6.),
+            ("A 7-second intro for my channel", 7.),
+            ("Make a 15s reel about trains", 15.),
             ("Compare two routes in 20s", 20.),
             ("Explain compounding in 30s.", 30.),
             ("Make a video about rivers in one minute!", 60.),

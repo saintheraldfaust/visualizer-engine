@@ -4,7 +4,7 @@ const paths={
   'new-toggle':'M12 4v16M4 12h16',
   'toggle-layers':'M2 8l10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5',
   files:'M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2z',
-  'show-script':'M5 2h10l4 4v16H5z M9 9h6m-6 4h6m-6 4h4',
+  source:'M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
   'show-examples':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   focus:'M2 4h20v16H2z M8 4v16m8-16v16',
   filter:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6',

@@ -1,6 +1,6 @@
 # Studio scene authoring
 
-The desktop imports scene JSON. An editable document stores content brief IDs, narration, environment, FPS, duration and independently authored profiles. See [examples](examples/) and the [TypeScript contract](worker/contract.ts). Export metadata carries the actual file, exact timing and the saved revision. You can save a portable scene JSON from the desktop.
+Edit the project’s `scene.json` in your coding editor. Studio reloads valid saves and keeps revision history. An editable document stores content brief IDs, narration, environment, FPS, duration and independently authored profiles. See [examples](examples/) and the [TypeScript contract](worker/contract.ts). Export metadata carries the actual file, exact timing and the saved revision. You can save a portable scene JSON from the desktop.
 
 Supported launch activities are `shuffle`, `bank`, `voice` and `anc`. Each maps to a deterministic model and layout. The current contract covers seed and heading for shuffle, a light/dark plane for transfer, and the mismatch phase for the noise-cancellation comparison. Presentation time derives from the requested frame and rational FPS. Source activity time is scaled to the chosen editorial duration. Model values stay independent of timing.
 
@@ -10,9 +10,9 @@ The [shuffle comparison](examples/shuffle-comparison.scene.json) lays out 36 tra
 
 Set `activity` to `custom` and supply `program.portrait` and `program.landscape`. Use [the graphic sequence example](examples/graphic-sequence.scene.json) as a working package. Every mark has a stable unique ID shared across the two layouts. Drawings are ordered back to front. Use rectangles, dots, text and lines with a semantic ink, surface, accent or signal role.
 
-Coordinates are normalized to the current frame. Text y is the baseline, width caps the line, and size is relative to the short side. For a line, width and height measure displacement from its start. Dot size is bound to the overlapped box. Try a motion recipe such as `cut`, `slide` or `snap`. Enter and settle times are fractions of the full scene. Hold the result for both reading and editing. Use explicit asset type, IDs and cues for any extension to the schema.
+Coordinates are normalized to the current frame. Text y is the baseline, width caps the line, and type size is a fraction of 1080 design pixels. For a line, width and height measure displacement from its start. Dot size is bound to the overlapped box. Try a motion recipe such as `cut`, `slide` or `snap`. Enter and settle times are fractions of the full scene. Hold the result for both reading and editing. Use explicit asset type, IDs and cues for any extension to the schema.
 
-The TypeScript worker converts validated packages to ordered drawing marks. It launches a pinned Chromium process with external page requests blocked and no Tauri IPC bridge. Custom package data cannot evaluate arbitrary JavaScript or invoke native commands. Extending the drawing vocabulary and supporting arbitrary source modules are separate design decisions.
+The TypeScript worker converts validated packages to ordered drawing marks. It launches a pinned Chromium process with external page requests blocked and no Tauri IPC bridge. Simulation marks run bounded JavaScript in an isolated QuickJS runtime without native commands. Extending the drawing vocabulary and supporting arbitrary source modules are separate design decisions.
 
 Scene builders can name an editable group with `drawing.layer(id, name, draw)`. Use the same ID in both layouts for a shared edit and a distinct ID when artwork belongs to a different beat. Saved layer properties and normalized keyframes apply after the scene draws its frame. Older artwork without IDs exposes selectors for individual marks at the inspected frame.
 
@@ -75,7 +75,7 @@ Use `wave` marks for outward propagation. Use text `left` or `right` to choose d
 
 The [moving solar system](examples/solar-system.scene.json) uses one `solarSystem` layer. Its box is the camera viewport. The Sun, the eight planets, the orbital plane and the star field have separate child layers. All orbital positions use the same translating center. The extent and speed of each orbit are illustrative. The Dimensional setting adds a rotating procedural photosphere and shading on the planets. Flat preserves the same camera and timing.
 
-For a traveling Solar System commission without other selected assets or references, Studio supplies the motion and asks the generator for the title and readout cues. The same layer is available in custom programs.
+For a traveling solar system, place a `solarSystem` mark in each layout and add readout cues at the desired times.
 
 ## Simulation layers
 

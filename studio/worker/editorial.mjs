@@ -43,9 +43,9 @@ async function progress(control,count,total) {
 }
 
 
-async function draw(page,{scene,frame,preview=false,resolution=1080,alpha=false,inspect=false}) {
+async function draw(page,{scene,frame,preview=false,resolution=1080,alpha=false,inspect=false,proof=false}) {
   const [width,height]=dimensions(scene.aspect,preview,resolution);
-  return page.evaluate(args=>window.renderStudioFrame(args),{scene,width,height,frame,fps:scene.fps,preview,alpha,inspect});
+  return page.evaluate(args=>window.renderStudioFrame(args),{scene,width,height,frame,fps:scene.fps,preview,alpha,inspect,proof});
 }
 
 function finiteFrames(scene) {
@@ -119,10 +119,11 @@ async function proof(scene,checkpoints){
   const {page,browser}=await openStage();
   try{
     const samples=proofFrames(scene,checkpoints);
-    const frames=[];
+    const frames=[],contacts=[];
     for(const aspect of ['9:16','16:9']){
       for(const frame of samples){
-        const image=await draw(page,{scene:{...scene,aspect},frame,preview:true});
+        const {image,contacts:edges}=await draw(page,{scene:{...scene,aspect},frame,preview:true,proof:true});
+        if(edges.length)contacts.push(`${aspect} at ${(frame*scene.fps.denominator/scene.fps.numerator).toFixed(2)}s ${edges.join(' + ')}`);
         frames.push({image,time:(frame*scene.fps.denominator/scene.fps.numerator).toFixed(2)});
       }
     }
@@ -144,6 +145,7 @@ async function proof(scene,checkpoints){
       }
       return canvas.toDataURL('image/jpeg',.95).split(',')[1];
     },frames);
+    await writeFile('proof-edges.txt',contacts.join(', '));
     await writeFile('proof.jpg',Buffer.from(sheet,'base64'));
   }finally{await browser.close()}
 }

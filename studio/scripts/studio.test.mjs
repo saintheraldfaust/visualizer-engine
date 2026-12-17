@@ -47,6 +47,7 @@ test('the layer editor can edit different beats, add keyframes, and reopen a sav
         switch(command){
           case 'projects':return [saved.project];
           case 'open_project':return saved;
+          case 'project_source':return null;
           case 'project_revisions':return ['r-1'];
           case 'render_preview':
             window.lastPreview=args;
@@ -132,129 +133,57 @@ test('shuffle comparison keeps every track through both orderings and renders st
   }finally{worker.stdin.end();await closed;}
 });
 
-test('a commission keeps its script and reference image across retries and a revision',async()=>{
-  const script=process.env.VISUALIZER_SCRIPT_FIXTURE
-    ? await readFile(process.env.VISUALIZER_SCRIPT_FIXTURE,'utf8')
-    : '# Playlist test\n'+ 'Show four artists and then reorder the same tiles. '.repeat(150);
-  const animation=JSON.parse(await readFile(new URL('../examples/graphic-sequence.scene.json',import.meta.url),'utf8'));
+test('project source opens in the editor and reloads without losing visual edits',async()=>{
+  const shot=JSON.parse(await readFile(new URL('../examples/graphic-sequence.scene.json',import.meta.url),'utf8'));
   const browser=await chromium.launch();
   try{
     const page=await browser.newPage();
-    await page.addInitScript(({startingScene,animation})=>{
-      const example={project:'old-example',revision:'r-1',scene:startingScene};
-      let prepared, attempt=0;
-      window.studioCalls=[];
-      const callbacks=new Map();
-      window.__TAURI_INTERNALS__={
-        transformCallback:fn=>{const id=callbacks.size+1;callbacks.set(id,fn);return id;},
-        unregisterCallback:id=>callbacks.delete(id),
-        invoke:async (command,args)=>{
-        window.studioCalls.push({command,args});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.addInitScript(shot=>{
+      let project;
+      window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
         switch(command){
-          case 'projects':return prepared?[example.project,prepared.project]:[example.project];
-          case 'project_revisions':return ['r-1'];
-          case 'open_project':return example;
-          case 'codex_connection':return {path:'/mock/codex',label:'VS Code extension',account:'Signed in with ChatGPT'};
-          case 'import_reference':return {id:(args.upload.name==='Colour study.png'?'a':'b').repeat(64),name:args.upload.name,format:'png',
-            width:args.upload.width,height:args.upload.height};
-          case 'reference_thumbnail':return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-          case 'render_preview':return {image:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'};
-          case 'prepare_generation':
-            prepared={project:'new-shot',revision:`r-${attempt+2}`,scene:{
-              ...startingScene,artifactStyle:args.artifactStyle,activity:'brief',heading:{portrait:[],landscape:[]},
-              brief:{projectId:'new-shot',scriptSegmentId:'shot-01',title:'Playlist test',
-                narration:args.script,direction:args.direction,references:args.references},
-            }};
-            return prepared;
-          case 'generate_shot':{
-            const progress=callbacks.get(args.progress.id);
-            progress({index:0,message:{stage:'connecting',path:'/mock/codex',label:'VS Code extension'}});
-            progress({index:1,message:{stage:'turn-started'}});
-            await new Promise(resolve=>{window.finishGeneration=resolve;});
-            progress({index:2,end:true});
-            if(++attempt===1)throw 'Provider unavailable';
-            if(attempt===2)throw 'Generation stopped. Your script is saved.';
-            return {snapshot:{...prepared,revision:'r-4',scene:{
-              ...animation,artifactStyle:prepared.scene.artifactStyle,brief:prepared.scene.brief,resolution:2160,directingNote:'Hold the result.',
-            }}};
-          }
-          case 'stop_generation':
-            setTimeout(()=>window.finishGeneration(),50);
-            return true;
-          default:throw new Error(`Unexpected native command ${command}`);
+          case 'projects':return project?['demo']:[];
+          case 'asset_library':return [];
+          case 'new_project':return project={project:'demo',revision:'r-1',scene:shot};
+          case 'project_revisions':return [project.revision];
+          case 'project_source':return '/tmp/demo/source';
+          case 'open_source':window.opened=args;return;
+          case 'render_preview':
+            window.preview=args.scene;
+            return {parts:[],image:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'};
+          case 'sync_source':
+            if(window.invalid)throw 'Invalid scene';
+            if(!window.external)return null;
+            project={...project,revision:'r-'+window.external,scene:{...shot,durationSeconds:window.external}};
+            window.external=null;
+            return project;
+          default:throw Error(command);
         }
       }};
-    },{startingScene:scene,animation});
-    await page.route('http://studio.test/**',async route=>{
-      const name=new URL(route.request().url()).pathname.slice(1)||'index.html';
-      await route.fulfill({path:fileURLToPath(new URL(`../dist/${name}`,import.meta.url))});
-    });
+    },shot);
+    await page.route('http://studio.test/**',route=>route.fulfill({path:fileURLToPath(new URL('../dist/'+(new URL(route.request().url()).pathname.slice(1)||'index.html'),import.meta.url))}));
     await page.goto('http://studio.test/');
-    await page.locator('#picture[src]').waitFor();
-    await page.getByRole('button',{name:'New shot…'}).click();
-    await page.getByText('VS Code extension · Signed in with ChatGPT').waitFor();
-    assert.deepEqual(await page.locator('#shot-environment option').evaluateAll(opts=>opts.map(o=>o.value)),['arcade','workshop']);
-    assert.equal(await page.locator('#shot-environment').inputValue(),'arcade');
-    assert.equal(await page.locator('#shot-artwork').inputValue(),'dimensional');
-    await page.locator('#shot-artwork').selectOption('flat');
-    await page.locator('#script').fill('**Environment:** Graph-Paper Workshop');
-    assert.equal(await page.locator('#shot-environment').inputValue(),'workshop');
-    await page.getByRole('textbox',{name:'Script',exact:true}).fill(script);
-    await page.getByRole('textbox',{name:'Visual direction (optional)'}).fill('Use a dotted grid and pixel tiles.');
-    const png=await page.evaluate(()=>{
-      const canvas=document.createElement('canvas');
-      canvas.width=30;canvas.height=20;
-      const ctx=canvas.getContext('2d');
-      ctx.fillStyle='#386a63';ctx.fillRect(0,0,30,20);
-      return canvas.toDataURL().split(',')[1];
-    });
-    await page.locator('#generate-references input[type=file]').setInputFiles({
-      name:'Colour study.png',mimeType:'image/png',buffer:Buffer.from(png,'base64'),
-    });
-    await page.getByRole('textbox',{name:'Direction for Colour study.png (optional)'}).fill('Follow this green and cream palette.');
-    await page.locator('#direction').evaluate((field,png)=>{
-      const data=new DataTransfer();
-      const bytes=Uint8Array.from(atob(png),byte=>byte.charCodeAt(0));
-      data.items.add(new File([bytes],'Clipboard study.png',{type:'image/png'}));
-      field.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));
-    },png);
-    await page.getByRole('button',{name:'Remove Clipboard study.png'}).click();
-    const viewing=page.getByText('Codex is using the attached references to design the shot.');
-    await page.getByRole('button',{name:'Generate',exact:true}).click();
-    await viewing.waitFor();
-    assert.equal(await page.locator('#generation-steps [aria-current=step]').textContent(),'Generate with Codex');
-    await page.evaluate(()=>window.finishGeneration());
-    await page.getByText('Provider unavailable').waitFor();
-    assert.equal(await page.locator('#script').inputValue(),script);
-    await page.getByRole('button',{name:'Retry generation'}).click();
-    await viewing.waitFor();
-    await page.getByRole('button',{name:'Stop generation'}).click();
-    await page.getByText('Generation stopped. Your script is saved.').waitFor();
-    assert.equal(await page.locator('#script').inputValue(),script);
-    await page.getByRole('button',{name:'Retry generation'}).click();
-    await viewing.waitFor();
-    await page.evaluate(()=>window.finishGeneration());
-    await page.getByText('Shot generated and saved').waitFor();
-    await page.locator('#picture[src]').waitFor();
-    assert.deepEqual(await page.evaluate(()=>{
-      return window.studioCalls.filter(item=>item.command==='prepare_generation').map(({args})=>args.source);
-    }),[null,['new-shot','r-2'],['new-shot','r-3']]);
-    assert.deepEqual(await page.evaluate(()=>{
-      return window.studioCalls.filter(item=>item.command==='prepare_generation').map(({args})=>args.references.map(ref=>ref.note));
-    }),Array(3).fill(['Follow this green and cream palette.']));
-    assert.equal(await page.locator('#artwork').inputValue(),'flat');
-    await page.locator('#artwork').selectOption('dimensional',{timeout:3000});
-    await page.waitForFunction(()=>window.studioCalls.filter(c=>c.command==='render_preview').at(-1).args.scene.artifactStyle==='dimensional',null,{timeout:3000});
-    await page.locator('#undo').click({timeout:3000});
-    assert.equal(await page.locator('#artwork').inputValue(),'flat');
-    assert.deepEqual(await page.evaluate(()=>window.studioCalls.filter(c=>c.command==='prepare_generation').map(c=>c.args.artifactStyle)),Array(3).fill('flat'));
-    await page.getByRole('button',{name:'Revise…'}).click();
-    await page.getByRole('button',{name:'Review before sending…'}).click();
-    await page.getByText('Colour study.png · Follow this green and cream palette.').waitFor();
-    await page.locator('#authorize').getByRole('button',{name:'Cancel'}).click();
-    assert.equal(await page.getByRole('button',{name:'Export…'}).isEnabled(),true);
-    await page.getByRole('button',{name:'Export…'}).click();
-    assert.equal(await page.getByLabel('Resolution').inputValue(),'2160');
+    await page.fill('#project-name','Demo');
+    await page.click('#create-project');
+    await page.selectOption('#editor','Cursor');
+    await page.click('#open-source');
+    assert.deepEqual(await page.evaluate(()=>window.opened),{project:'demo',editor:'Cursor'});
+    await page.evaluate(()=>window.invalid=true);
+    await page.locator("#status").filter({hasText:"Invalid scene"}).waitFor();
+    assert.equal(await page.evaluate(()=>window.preview.durationSeconds),shot.durationSeconds);
+    await page.evaluate(()=>{window.invalid=false;window.external=14;});
+    await page.waitForFunction(()=>window.preview.durationSeconds===14);
+    await page.click(shot.aspect==='16:9'?'#portrait':'#landscape');
+    await page.evaluate(()=>window.external=16);
+    await page.waitForTimeout(1100);
+    assert.equal(await page.evaluate(()=>window.preview.durationSeconds),14);
+    await page.click('#source');
+    page.once('dialog',d=>d.accept());
+    await page.click('#reload-source');
+    await page.waitForFunction(()=>window.preview.durationSeconds===16);
+    assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 });
 
@@ -374,7 +303,7 @@ test('canvas and tree share selection across real rendered frames, drag history 
    if(!r.ok)throw Error(r.error);
    return r.value;
   });
-  await page.addInitScript(scene=>{window.__TAURI_INTERNALS__={invoke:async (c,a)=>c==='projects'?['noise']:c==='open_project'?{project:'noise',scene,revision:'1'}:c==='render_preview'?window.render(a):['1']};},scene);
+  await page.addInitScript(scene=>{window.__TAURI_INTERNALS__={invoke:async (c,a)=>c==='projects'?['noise']:c==='open_project'?{project:'noise',scene,revision:'1'}:c==='render_preview'?window.render(a):c==='project_source'?null:['1']};},scene);
   await page.route('http://studio.test/**',route=>route.fulfill({path:fileURLToPath(new URL('../dist/'+(new URL(route.request().url()).pathname.slice(1)||'index.html'),import.meta.url))}));
   await page.goto('http://studio.test/');
   await page.locator('#beats button').last().click();
@@ -540,11 +469,10 @@ test('asset playground keeps experiments separate from named designs and embeds 
             case 'open_project':return {project:'comparison',revision:'r-1',scene:shot};
             case 'project_revisions':return ['r-1'];
             case 'asset_library':return library;
+            case 'project_source':return null;
             case 'resolve_asset':localStorage.setItem('test-library',JSON.stringify([...library,args.asset]));return;
-            case 'design_asset':return {...args.base,name:'Comet',form:5};
-            case 'codex_connection':return {path:'/mock',label:'Test',account:'Ready'};
             case 'render_preview':return {image:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',parts:[]};
-            case 'prepare_generation':throw 'Captured test brief';
+            case 'new_project':return {project:'comparison',revision:'r-1',scene:shot};
             default:throw new Error(command);
           }
         }
@@ -568,11 +496,6 @@ test('asset playground keeps experiments separate from named designs and embeds 
     await page.click('#lab-more');
     await page.locator('#lab-history button').first().click();
     await page.selectOption('#lab-form','4');
-    await page.fill('#lab-prompt','Try a star');
-    await page.click('#lab-ai');
-    await page.waitForFunction(()=>document.querySelector('#lab-name').value==='Comet');
-    assert.deepEqual(await page.evaluate(()=>window.actions.filter(c=>c.command==='design_asset')
-      .map(c=>c.args.proof?.slice(0,8)??'')),['','iVBORw0K']);
     const save=async name=>{
       await page.fill('#lab-name',name);
       await page.click('#lab-save');
@@ -605,17 +528,11 @@ test('asset playground keeps experiments separate from named designs and embeds 
     await page.selectOption('#shot-environment','workshop');
     assert.deepEqual(await page.locator('#new-designs select').evaluateAll(els=>els.map(e=>e.value)),['','']);
     await page.selectOption('#shot-environment','arcade');
-    await page.fill('#script','Explain a day on Mars.');
-    await page.click('#generate');
-    await page.waitForFunction(()=>window.actions.some(c=>c.command==='prepare_generation'));
-    const chosen=await page.evaluate(()=>window.actions.find(c=>c.command==='prepare_generation').args.assets);
+    await page.fill('#project-name','A day on Mars');
+    await page.click('#create-project');
+    await page.waitForFunction(()=>window.actions.some(c=>c.command==='new_project'));
+    const chosen=await page.evaluate(()=>window.actions.find(c=>c.command==='new_project').args.assets);
     assert.deepEqual(chosen.map(a=>a.name),['Tape','Pixel']);
-    await page.selectOption('#shot-environment','workshop');
-    await page.fill('#script','Generate a video of our character in glasses explaining what GDP is in 30 seconds.');
-    await page.click('#generate');
-    await page.waitForFunction(()=>window.actions.filter(c=>c.command==='prepare_generation').length===2);
-    const auto=await page.evaluate(()=>window.actions.filter(c=>c.command==='prepare_generation').at(-1).args.assets);
-    assert.deepEqual(auto.map(a=>[a.environment,a.name]),[['workshop','Glasses']]);
     assert.deepEqual(errors,[]);
     const worker=spawn(process.execPath,[runtime],{stdio:['pipe','pipe','inherit']});
     const closed=once(worker,'close');
@@ -818,4 +735,34 @@ test('proof schedule covers endpoints, transition poses and every presenter cuta
   assert.equal(other.length,12);
   assert.equal(other.at(-1),190);
   assert.deepEqual(other,[...new Set(other)].sort((a,b)=>a-b));
+});
+
+test('proof frames catch short replacement text in both layouts',async()=>{
+  const {proofFrames}=await import('../worker/proof.mjs');
+  const beats=(kind,start)=>[0,start,start+.02].map((enter,i)=>({
+    id:'beat-'+i,kind,role:'accent',enter,settle:enter+.01
+  }));
+  const scene={durationSeconds:10,fps:{numerator:30,denominator:1},
+    program:{portrait:beats('metric',.2),landscape:beats('speech',.4)}};
+  const frames=proofFrames(scene,[.1,.5,.7,.8,.9,.95]);
+  assert.equal(frames.length,12);
+  assert.ok(frames.some(f=>f>=63&&f<66));
+  assert.ok(frames.some(f=>f>=123&&f<126));
+});
+
+test('rendered proof distinguishes clipped art and label contact by layout',async()=>{
+  const shot=JSON.parse(await readFile(new URL('../examples/solar-system.scene.json',import.meta.url),'utf8'));
+  const viewport={id:'demo',kind:'simulation',x:0,y:0,width:1,height:1,size:0,enter:0,settle:0,role:'ink',motion:'cut',text:''};
+  const text="mesh('sphere',[W>H?0:-W/2,0,0],[42,42,42],accent)";
+  const label={...viewport,id:'caption',kind:'type',text:'MOON',x:.45,y:.53,width:.2,size:.04};
+  const program={title:'Proof',portrait:[{...viewport,text},label],landscape:[viewport,label]};
+  const cwd=await mkdtemp(join(tmpdir(),'studio-proof-'));
+  try{
+    await writeFile(join(cwd,'proof-scene.json'),JSON.stringify({...shot,program,durationSeconds:1,fps:{numerator:2,denominator:1}}));
+    execFileSync(process.execPath,[runtime,'proof','[]'],{cwd});
+    const contacts=await readFile(join(cwd,'proof-edges.txt'),'utf8');
+    assert.match(contacts,/9:16 at 0\.00s left/);
+    assert.match(contacts,/16:9 at 0\.00s near program\/caption/);
+    assert.doesNotMatch(contacts,/9:16 [^,]*near|16:9 [^,]*left/);
+  }finally{await rm(cwd,{recursive:true,force:true});}
 });

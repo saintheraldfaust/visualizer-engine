@@ -67,7 +67,7 @@ export function cabinet(d:Drawing,title:string,progress:number,caption:string,id
     d.label('PLAY',cx,cy+r+42,34,black,'SpaceMono','middle');
     d.rect(panelX,controls,panelW,panelH,graph?'#eff8ff':'#ebe6d9',black,line,20);
     const start=panelX+64,end=left+width-64,rail=controls+panelH*(tall ? .64 : .59);
-    d.layer(id,'Readout',()=>d.label(caption,start,controls+panelH*(tall ? .34 : .30),tall?51:49,black,'Barlow','start',end-start),{elements:false});
+    if(caption)d.layer(id,'Readout',()=>d.label(caption,start,controls+panelH*(tall ? .34 : .30),tall?51:49,black,'Barlow','start',end-start),{elements:false});
     d.rect(start,rail-9,end-start,18,black);
     for(let i=0;i<=8;i++)d.rect(start+(end-start)*i/8-2,rail+19,4,14,black);
     d.layer('playhead','Sequence position',()=>d.rect(start+(end-start)*progress-31,rail-40,62,80,graph?'#ff6934':pink,black,9,10),{elements:false});

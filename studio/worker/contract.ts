@@ -6,6 +6,9 @@ export interface ContentBrief {
   projectId: string;
   scriptSegmentId: string;
   narration: string;
+  title?: string;
+  direction?: string;
+  references?: {id:string; name:string; format:string; width:number; height:number; note?:string}[];
 }
 
 export interface Asset {
@@ -30,7 +33,9 @@ export interface ShuffleScene {
   lastWord: string;
   program?: Program;
   layerEdits?: object;
-  heading: { portrait: [string, string]; landscape: [string, string, string] };
+  heading: { portrait: string[]; landscape: string[] };
+  resolution?: 1080|2160;
+  directingNote?: string;
   brief: ContentBrief;
   aspect: Aspect;
   durationSeconds: number;
@@ -46,6 +51,7 @@ export interface FrameRequest {
   preview: boolean;
   alpha: boolean;
   inspect?: boolean;
+  proof?: boolean;
 }
 
 export interface ProgramMark {

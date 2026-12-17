@@ -1,9 +1,12 @@
+#[cfg(test)]
 mod agent;
 mod assets;
 mod layers;
 mod program;
 mod references;
+#[cfg(test)]
 mod sequence;
+mod source;
 mod store;
 mod worker;
 
@@ -11,25 +14,18 @@ use serde_json::{json, Value};
 use std::{
     fs,
     path::PathBuf,
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
-    },
+    sync::{Arc, Mutex},
 };
 use store::{error, identifier, read_json, write_json, Scene, Snapshot, StudioResult};
-use tauri::{ipc::Channel, path::BaseDirectory, Manager, State};
+use tauri::{path::BaseDirectory, Manager, State};
 
 struct Studio {
     projects: PathBuf,
     assets: PathBuf,
     runtime: PathBuf,
-    creative: PathBuf,
-    agents: PathBuf,
-    references: PathBuf,
     jobs: PathBuf,
     write_lock: Mutex<()>,
     preview: Arc<Mutex<Option<worker::Preview>>>,
-    generation: Mutex<Option<Arc<AtomicBool>>>,
 }
 
 #[tauri::command]
@@ -38,15 +34,42 @@ fn projects(state: State<Studio>) -> StudioResult<Vec<String>> {
 }
 
 #[tauri::command]
-fn new_project(state: State<Studio>, name: String) -> StudioResult<Snapshot> {
+fn new_project(
+    state: State<Studio>,
+    name: String,
+    environment: String,
+    assets: Vec<assets::Asset>,
+    workspace: Option<PathBuf>,
+) -> StudioResult<Snapshot> {
     let _guard = state.write_lock.lock().map_err(error)?;
-    if !identifier(&name) {
-        return Err("Use lowercase letters, numbers and dashes for the project ID.".into());
+    let title = name.trim();
+    if title.is_empty() || title.chars().count() > 60 {
+        return Err("Enter a project name up to 60 characters.".into());
     }
-    if state.projects.join(&name).exists() {
-        return Err("That project already exists.".into());
-    }
-    store::save(&state.projects, &name, Scene::new_brief(&name), None)
+    let id = available_project(&state.projects, title);
+    let scene = starter_scene(&id, title, environment, assets)?;
+    source::create(&state.projects, &id, scene, workspace)
+}
+
+fn starter_scene(
+    id: &str,
+    title: &str,
+    environment: String,
+    assets: Vec<assets::Asset>,
+) -> StudioResult<Scene> {
+    let mut scene = Scene::new_brief(id);
+    scene.brief.title = title.to_string();
+    scene.environment = environment;
+    scene.assets = assets;
+    scene.artifact_style = Some(store::ArtifactStyle::Dimensional);
+    scene.activity = "custom".into();
+    let mark = json!({"id":"title","kind":"metric","x":0.07,"y":0.3,"width":0.86,"height":0.4,
+        "size":0.16,"text":title,"role":"accent","motion":"snap","enter":0,"settle":0.05});
+    scene.program = Some(
+        serde_json::from_value(json!({"title":title,"portrait":[mark],"landscape":[mark]}))
+            .map_err(error)?,
+    );
+    Ok(scene)
 }
 
 const EXAMPLES: &[(&str, &str, &str)] = &[
@@ -147,7 +170,7 @@ fn save_revision(
     scene: Scene,
 ) -> StudioResult<Snapshot> {
     let _guard = state.write_lock.lock().map_err(error)?;
-    store::save(&state.projects, &project, scene, Some(&expected))
+    source::save(&state.projects, &project, scene, &expected)
 }
 
 #[tauri::command]
@@ -331,11 +354,7 @@ async fn export_revision(
     }).await.map_err(error)?
 }
 
-#[tauri::command]
-fn creative_path(state: State<Studio>) -> PathBuf {
-    state.creative.clone()
-}
-
+#[cfg(test)]
 fn script_title(script: &str) -> String {
     fn heading(line: &str) -> &str {
         line.trim()
@@ -403,6 +422,7 @@ fn import_project_file(
     store::save(&state.projects, &project, scene, None)
 }
 
+#[cfg(test)]
 fn prepare_script(
     root: &std::path::Path,
     script: String,
@@ -448,251 +468,33 @@ fn prepare_script(
     store::save(root, &project, scene, None)
 }
 
-#[tauri::command]
-fn prepare_generation(
-    state: State<Studio>,
-    script: String,
-    direction: String,
-    references: Option<Vec<references::Reference>>,
-    source: Option<(String, String)>,
-    environment: Option<String>,
-    artifact_style: Option<store::ArtifactStyle>,
-    assets: Option<Vec<assets::Asset>>,
-) -> StudioResult<Snapshot> {
-    let _guard = state.write_lock.lock().map_err(error)?;
-    prepare_script(
-        &state.projects,
-        script,
-        direction,
-        references,
-        source,
-        environment,
-        artifact_style,
-        assets,
-    )
-}
-
-#[tauri::command]
-async fn import_reference(
-    state: State<'_, Studio>,
-    upload: references::Upload,
-) -> StudioResult<references::Reference> {
-    let root = state.references.clone();
-    tauri::async_runtime::spawn_blocking(move || references::import(&root, upload))
-        .await
-        .map_err(error)?
-}
-
-#[tauri::command]
-fn reference_thumbnail(state: State<Studio>, id: String) -> StudioResult<String> {
-    references::thumbnail(&state.references, &id)
-}
-
-#[tauri::command]
-async fn generate_shot(
-    state: State<'_, Studio>,
-    project: String,
-    revision: String,
-    progress: Channel<Value>,
-) -> StudioResult<Value> {
-    let source = store::open(&state.projects, &project)?;
-    if source.revision != revision || !source.scene.is_brief() {
-        return Err("This draft changed. Reopen it before generating.".into());
-    }
-    let stop = Arc::new(AtomicBool::new(false));
-    {
-        let mut active = state.generation.lock().map_err(error)?;
-        if active.is_some() {
-            return Err("A shot is already generating in this window.".into());
-        }
-        *active = Some(Arc::clone(&stop));
-    }
-    let result = run_codex(
-        &state,
-        source.scene,
-        String::new(),
-        Some(progress.clone()),
-        Arc::clone(&stop),
-    )
-    .await;
-    let mut active = state.generation.lock().map_err(error)?;
-    *active = None;
-    if stop.load(Ordering::Relaxed) {
-        return Err("Generation stopped. Your script is saved.".into());
-    }
-    let result = result?;
-    let scene: Scene = serde_json::from_value(result["scene"].clone()).map_err(error)?;
-    scene.require_composition()?;
-    let _ = progress.send(json!({"stage":"saving"}));
-    let _guard = state.write_lock.lock().map_err(error)?;
-    let saved = store::save(&state.projects, &project, scene, Some(&revision))?;
-    Ok(json!({"snapshot":saved,"note":result["note"]}))
-}
-
-#[tauri::command]
-fn stop_generation(state: State<Studio>) -> StudioResult<bool> {
-    let active = state.generation.lock().map_err(error)?;
-    if let Some(stop) = active.as_ref() {
-        stop.store(true, Ordering::Relaxed);
-        return Ok(true);
-    }
-    Ok(false)
-}
-
-#[tauri::command]
-async fn codex_connection() -> StudioResult<Value> {
-    tauri::async_runtime::spawn_blocking(|| {
-        let path = worker::codex_executable()?;
-        let login = std::process::Command::new(&path)
-            .args(["login", "status"])
-            .output()
-            .map_err(error)?;
-        let status = format!(
-            "{} {}",
-            String::from_utf8_lossy(&login.stdout),
-            String::from_utf8_lossy(&login.stderr)
-        )
-        .to_ascii_lowercase();
-        let account = if !login.status.success() {
-            "Sign-in required"
-        } else if status.contains("chatgpt") {
-            "Signed in with ChatGPT"
-        } else if status.contains("api key") {
-            "Signed in with an API key"
-        } else {
-            "Signed in"
-        };
-        Ok(json!({"path":path,"label":worker::codex_label(&path),"account":account}))
-    })
-    .await
-    .map_err(error)?
-}
-
-async fn run_codex(
-    state: &Studio,
-    scene: Scene,
-    request: String,
-    progress: Option<Channel<Value>>,
-    stop: Arc<AtomicBool>,
-) -> StudioResult<Value> {
-    scene.validate()?;
-    let creative = state.creative.clone();
-    let agents = state.agents.clone();
-    let runtime = state.runtime.clone();
-    let references = state.references.clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        let codex = worker::codex_executable()?;
-        if let Some(channel) = &progress {
-            let _ = channel.send(
-                json!({"stage":"connecting","path":codex,"label":worker::codex_label(&codex)}),
-            );
-        }
-        let feedback = Arc::new(agent::RunFeedback::new(stop, move |stage| {
-            if let Some(channel) = &progress {
-                let _ = channel.send(json!({"stage":stage}));
-            }
-        }));
-        agent::commission(
-            Some(&runtime),
-            &codex,
-            &creative,
-            &agents,
-            &references,
-            scene,
-            &request,
-            &feedback,
-        )
-    })
-    .await
-    .map_err(error)?
-}
-
-#[tauri::command]
-async fn commission(
-    state: State<'_, Studio>,
-    mut scene: Scene,
-    request: String,
-    confirmed: bool,
-    references: Option<Vec<references::Reference>>,
-) -> StudioResult<Value> {
-    if !confirmed {
-        return Err("Review the brief before choosing to send it to Codex.".into());
-    }
-    if let Some(references) = references {
-        scene.brief.references = references;
-    }
-    if request.chars().count() > 1500 {
-        return Err("Keep the art direction request under 1,500 characters.".into());
-    }
-    if request.trim().is_empty() && !scene.is_brief() && scene.brief.references.is_empty() {
-        return Err("Enter a visual direction or add a reference image.".into());
-    }
-    run_codex(
-        &state,
-        scene,
-        request,
-        None,
-        Arc::new(AtomicBool::new(false)),
-    )
-    .await
-}
-
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let data = app.path().app_data_dir()?;
             let projects = data.join("projects");
-            let creative = data.join("creative");
-            let agents = data.join("agent-runs");
             let assets = data.join("asset-library");
             fs::create_dir_all(&assets)?;
             let jobs = data.join("export-jobs");
-            let references = data.join("references");
-            for path in [&projects, &creative, &agents, &jobs, &references] {
-                fs::create_dir_all(path)?;
-            }
-            let baked = app.path().resolve("creative", BaseDirectory::Resource)?;
-            for item in fs::read_dir(&baked)? {
-                let item = item?;
-                let out = creative.join(item.file_name());
-                if !item.file_type()?.is_file() {
-                    continue;
-                }
-                let mut outdated = false;
-                if out.is_file() {
-                    let active = fs::read(&out)?;
-                    for version in ["r0.1", "r0.2"] {
-                        let prior = baked.join("previous").join(version).join(item.file_name());
-                        if prior.is_file() && fs::read(prior)? == active {
-                            outdated = true;
-                            break;
-                        }
-                    }
-                }
-                if !out.exists() || outdated {
-                    fs::copy(item.path(), out)?;
-                }
-            }
+            fs::create_dir_all(&projects)?;
+            fs::create_dir_all(&jobs)?;
             let runtime = app.path().resolve("runtime", BaseDirectory::Resource)?;
+            // Keep machine-specific paths out of shareable project folders.
+            write_json(&data.join("runtime.json"), &runtime).map_err(std::io::Error::other)?;
             app.manage(Studio {
                 assets,
                 projects,
                 runtime,
-                creative,
-                agents,
-                references,
                 jobs,
                 write_lock: Mutex::new(()),
                 preview: Arc::new(Mutex::new(None)),
-                generation: Mutex::new(None),
             });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             assets::asset_library,
             assets::resolve_asset,
-            assets::design_asset,
             projects,
             new_project,
             examples,
@@ -709,14 +511,9 @@ fn main() {
             export_revision,
             export_progress,
             cancel_export,
-            creative_path,
-            prepare_generation,
-            import_reference,
-            reference_thumbnail,
-            codex_connection,
-            generate_shot,
-            stop_generation,
-            commission
+            source::project_source,
+            source::open_source,
+            source::sync_source
         ])
         .run(tauri::generate_context!())
         .expect("Could not launch Visualizer Engine");
@@ -725,6 +522,19 @@ fn main() {
 #[cfg(test)]
 mod workflow_tests {
     use super::*;
+
+    #[test]
+    fn starter_is_an_editable_composition_in_both_layouts() {
+        for environment in ["arcade", "workshop"] {
+            let scene =
+                starter_scene("demo", "Monthly growth", environment.into(), vec![]).unwrap();
+            scene.require_composition().unwrap();
+            let data = serde_json::to_value(scene).unwrap();
+            for layout in ["portrait", "landscape"] {
+                assert_eq!(data["program"][layout][0]["text"], "Monthly growth");
+            }
+        }
+    }
 
     #[test]
     fn importing_a_brief_clears_the_previous_composition_in_the_draft() {

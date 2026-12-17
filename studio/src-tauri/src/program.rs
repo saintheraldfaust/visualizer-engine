@@ -64,10 +64,16 @@ fn unit(value: f64) -> bool {
 
 impl Program {
     // Only repair model output. Project files and imports retain strict validation.
+    #[cfg(test)]
     pub fn normalize_generated(&mut self, duration: f64) {
         for mark in self.portrait.iter_mut().chain(&mut self.landscape) {
             if mark.kind == "type" && unit(mark.size) {
                 mark.size = mark.size.max(MIN_TYPE_SIZE);
+                // Type uses a baseline. Its nominal height can extend above y
+                // and is unused by the painter. Keep the stored box valid.
+                if unit(mark.y) && unit(mark.height) && mark.y + mark.height > 1.0 {
+                    mark.height = 1.0 - mark.y;
+                }
             }
         }
         // A dotted route is one reveal. Keep independent moving bodies untouched.
@@ -217,7 +223,10 @@ impl Program {
                     || mark.y + mark.height > 1.00001
                     || (mark.kind != "simulation" && mark.text.chars().count() > 110)
                 {
-                    return Err("Object positions and beat times must be normalized inside the composition.".into());
+                    return Err(format!(
+                        "Check {} in {}. Require x + width and y + height <= 1 and 0 <= enter <= settle <= exit <= 1. Limit non-simulation text to 110 characters.",
+                        mark.id, if orientations.is_empty() { "portrait" } else { "landscape" }
+                    ));
                 }
                 if mark.kind == "sprite"
                     && (mark.text.split('/').count() != 8

@@ -1,5 +1,4 @@
 import {portraitsReady,isPortrait} from '../worker/presenters.mjs';
-import {proofImage} from '../worker/study.mjs';
 import studies from './player-studies.json';
 import {invoke} from '@tauri-apps/api/core';
 import {drawing,paintCanvas} from '../../proofs/src/drawing.mjs';
@@ -44,13 +43,12 @@ function variants(base){
 
 export function assetStudio({scene,pause,changed}){
   let saved=[...builtins],libraryError='',environment='arcade',kind='character',state,mode='browse';
-  let newAssets=[],playing=true,busy=false,clock=0,frame=0;
+  let newAssets=[],playing=true,clock=0,frame=0;
   const defaults=JSON.parse(localStorage.getItem('asset-defaults')||'{}');
   const env=()=>$('shot-environment').value;
   const current=()=>state.cards[state.index];
   const cacheKey=()=>'asset-drafts-2/'+environment+'/'+kind;
   function persist(){
-    state.prompt=$('lab-prompt').value;
     try{localStorage.setItem(cacheKey(),JSON.stringify(state));}
     catch{message('Draft storage is full. Resolve a design to keep it.',true);}
   }
@@ -66,7 +64,6 @@ export function assetStudio({scene,pause,changed}){
   }
   function assigned(a){
     const group=key(a);
-    if(busy)return;
     if(mode==='shot'){
       const draft=scene();
       draft.assets=[...(draft.assets||[]).filter(b=>key(b)!==group),a];
@@ -82,15 +79,13 @@ export function assetStudio({scene,pause,changed}){
     renderSaved();
   }
   function choose(type){
-    if(busy)return;
     kind=type;
     state=JSON.parse(localStorage.getItem(cacheKey())||'null');
     if(!state){
       const old=kind==='character'&&JSON.parse(localStorage.getItem('asset-drafts-1/'+environment+'/character')||'null');
       const history=old?[...old.cards,...old.history].slice(0,30):[];
-      state={index:0,cards:startingCards(environment,kind),history,prompt:old?.prompt??''};
+      state={index:0,cards:startingCards(environment,kind),history};
     }
-    $('lab-prompt').value=state.prompt;
     const typeStyle=kind==='narrative';
     $('lab-form-name').textContent=typeStyle?'Typeface':'Character';
     $('lab-weight-name').textContent=typeStyle?'Size':'Stroke';
@@ -149,7 +144,6 @@ export function assetStudio({scene,pause,changed}){
     list.replaceChildren();
     for(const a of saved.filter(a=>a.environment===environment&&a.kind===kind)){
       const item=button('',()=>{
-        if(busy)return;
         branch(a);
         message('Editing a copy. Give it a new name to resolve another version.');
       });
@@ -176,18 +170,17 @@ export function assetStudio({scene,pause,changed}){
     options('lab-form',[...categories[kind].slice(1),...(a.shapes.length?['Custom vector']:[])]);
     for(const field of ['form','color','weight','detail','motion'])$('lab-'+field).value=field==='form'&&a.shapes.length?categories[kind].length-1:a[field];
     const photo=isPortrait(a);
-    $('lab-prompt').placeholder=photo?'Describe the motion or request a different arcade character.':kind==='narrative'?'Describe the lettering, color and reveal.':'Describe an arcade character or pose.';
     for(const id of ['color','weight','detail'])$('lab-'+id).closest('label').hidden=photo;
     $('lab-anchor').hidden=!photo;
     $('lab-anchor').textContent=a.form===7?'Anchored to the lower display edge.':'Floating head · position anywhere in the display.';
     $('lab-detail').disabled=!!a.shapes.length;
     $('lab-cards').replaceChildren(...state.cards.map((design,i)=>{
-      const el=button(design.name||'Draft',()=>{if(!busy){state.index=i;refresh();message('');}});
+      const el=button(design.name||'Draft',()=>{state.index=i;refresh();message('');});
       el.prepend(thumb(design));el.setAttribute('aria-pressed',i===state.index);
       return el;
     }));
     $('lab-history').replaceChildren(...state.history.map(old=>{
-      const el=button(old.name||'Draft',()=>{if(!busy)branch(old);});el.prepend(thumb(old));return el;
+      const el=button(old.name||'Draft',()=>{branch(old);});el.prepend(thumb(old));return el;
     }));
     if(!state.history.length)$('lab-history').textContent='Your previous versions will appear here.';
     preview($('lab-preview'),a,clock,true);
@@ -210,11 +203,9 @@ export function assetStudio({scene,pause,changed}){
     persist();
   };
   $('lab-pair').onchange=()=>preview($('lab-preview'),current(),clock,true);
-  $('lab-prompt').oninput=persist;
   $('lab-sample').oninput=()=>preview($('lab-preview'),current(),clock,true);
   $('lab-env').onchange=()=>{environment=$('lab-env').value;choose(kind);};
   $('lab-studies').onclick=()=>{
-    if(busy)return;
     state.history=[...state.cards,...state.history].slice(0,30);
     state.cards=startingCards(environment,kind);
     state.index=0;
@@ -226,33 +217,6 @@ export function assetStudio({scene,pause,changed}){
     for(const card of state.cards.filter(a=>a!==base))state.history.unshift(card);
     remember();state.cards=variants(base);state.index=0;refresh();
     message('Your previous designs are below.');
-  };
-  function lock(value){
-    busy=value;
-    for(const el of dialog.querySelectorAll('input,select,textarea,#lab-more,#lab-save,#lab-done'))el.disabled=value;
-    $('lab-ai').textContent=value?'Stop generation':'Generate with Codex';
-    if(!value)$('lab-detail').disabled=!!current().shapes.length;
-  }
-  let cancelled=false;
-  $('lab-ai').onclick=async()=>{
-    if(busy){cancelled=true;await invoke('stop_generation').catch(err=>message(String(err),true));return;}
-    const direction=$('lab-prompt').value.trim();
-    if(!direction){$('lab-prompt').focus();message('Describe what you want to change.',true);return;}
-    cancelled=false;lock(true);message('Codex is designing a new version…');
-    try{
-      const next=await invoke('design_asset',{base:{...current(),name:current().name.trim()||'Draft'},direction});
-      if(cancelled)return message('Generation stopped.');
-      branch(next);
-      if(!$('lab-review').checked)return message('New draft ready.');
-      message('Checking proportions, contrast and motion at player size…');
-      try{
-        const revised=await invoke('design_asset',{base:next,direction,proof:proofImage(next)});
-        if(cancelled)return message('Review stopped. First draft kept.');
-        if(JSON.stringify(next)!==JSON.stringify(revised))branch(revised);
-        message('Review complete. Compare your drafts below.');
-      }catch(err){message('First draft kept. Review stopped. '+String(err),true);}
-    }catch(err){message(String(err),true);}
-    finally{lock(false);}
   };
   $('lab-save').onclick=async()=>{
     const asset=structuredClone(current());
@@ -281,7 +245,6 @@ export function assetStudio({scene,pause,changed}){
   $('lab-start').onclick=()=>seek(0);
   $('lab-play').onclick=()=>{playing=!playing;$('lab-play').textContent=playing?'Pause':'Play';};
   $('lab-done').onclick=()=>dialog.close();
-  dialog.oncancel=e=>{if(busy)e.preventDefault();};
   dialog.onclose=()=>{cancelAnimationFrame(frame);persist();};
   function open(context,type='character'){
     pause();mode=context;
@@ -347,20 +310,8 @@ export function assetStudio({scene,pause,changed}){
     awaitingDefaults=!source?.assets;
     newAssets=source?.assets?.filter(a=>kinds.includes(a.kind))??saved.filter(a=>defaults[key(a)]===a.name);
     menus();
-  },async selection(brief){
+  },async selection(){
     await ready;
-    const assets=newAssets.filter(a=>a.environment===env());
-    // An explicit library choice wins. Resolve a named speaker only when
-    // the script unambiguously identifies one character in this player.
-    if(!assets.some(a=>a.kind==='character')){
-      const text=' '+brief.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')+' ';
-      const matches=saved.filter(a=>{
-        if(a.kind!=='character'||a.environment!==env())return false;
-        const name=a.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-        return name&&['character in','character','character called','character named','presenter','host','use','with','featuring'].some(prefix=>text.includes(' '+prefix+' '+name+' '));
-      });
-      if(matches.length===1)assets.push(matches[0]);
-    }
-    return assets;
+    return newAssets.filter(a=>a.environment===env());
   }};
 }

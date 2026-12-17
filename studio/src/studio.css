@@ -32,7 +32,7 @@ main{display:grid;grid-template-columns:58px clamp(190px,18vw,270px) minmax(0,1f
 .rail button[aria-pressed=true] svg{color:var(--signal);background:var(--selection)}
 #new-toggle svg{stroke-width:2}
 #focus{margin-top:auto}
-.signature,.actions,.row,.layer-selection,#tabs,footer,.transport,.dialog-actions,.layer-key-controls,.fill,#aspect-controls,#proposal-bar,.stage-toolbar,#tools{display:flex;align-items:center;gap:6px}
+.signature,.actions,.row,.layer-selection,#tabs,footer,.transport,.dialog-actions,.layer-key-controls,.fill,#aspect-controls,.stage-toolbar,#tools{display:flex;align-items:center;gap:6px}
 .signature{flex-direction:column;align-items:flex-start;gap:3px;padding:14px 16px;border-bottom:1px solid var(--rule)}
 .signature strong{font-size:13px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #file-panel,#layer-list,.inspector{overflow:auto;scrollbar-width:thin}
@@ -88,7 +88,6 @@ summary{font-weight:600;padding:6px 0}
 #tools button{padding:7px}
 #tools button[aria-pressed=true]{background:var(--blue);color:white}
 #tools i{height:22px;width:1px;background:var(--rule);margin:0 3px}
-#proposal-bar{padding:6px 12px;max-height:95px;overflow:auto}
 .timeline{background:white;border-top:1px solid var(--rule);padding:4px 16px 10px}
 .transport{height:34px;font-variant-numeric:tabular-nums}
 #play{width:28px}
@@ -124,7 +123,6 @@ summary{font-weight:600;padding:6px 0}
 .fill input#layer-color{width:34px;height:30px;padding:2px 4px;margin:0}
 .fill input#hex{margin:0}
 #remove-layer{color:#c22}
-#commission-panel{margin:10px 14px;background:var(--wash)}
 footer{justify-content:space-between;user-select:text}
 .minimal main{grid-template-columns:58px 1fr}
 .minimal .library,.minimal .right{display:none}
@@ -136,40 +134,8 @@ dialog::backdrop{background:#0005}
 dialog h2{font-size:17px;letter-spacing:-.02em}
 dialog p{margin:9px 0 11px}
 .dialog-actions{justify-content:flex-end;margin-top:14px}
-#generate-dialog{width:min(720px,88vw)}
-#generate-dialog label{margin:14px 0 5px;color:var(--ink);font-size:13px;font-weight:650}
-#generate-dialog label span{color:var(--muted);font-weight:400}
-#generate-dialog textarea{background:white;border:1px solid var(--soft-rule);padding:9px 11px}
-#script{min-height:9em;max-height:38vh}
-#direction{min-height:4.5em;max-height:18vh}
-#generate-status{margin:0}
-#generate-status:not(:empty){margin-top:10px}
-.reference-picker{border-block:1px solid var(--soft-rule);margin:14px 0;padding:7px 0}
-.reference-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.reference-heading button{font-size:12px}
-.reference-picker p{margin:5px 0}
-.reference-picker [role=status]:empty{display:none}
-.reference-picker ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:7px;max-height:190px;overflow:auto;overscroll-behavior:contain}
-.reference-picker li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center}
-.reference-thumb{width:64px;height:46px;background:#eee;display:grid;place-items:center;font-size:10px;color:var(--muted)}
-.reference-thumb img{width:100%;height:100%;object-fit:contain}
-.reference-thumb img:not([src]){display:none}
-.reference-picker li strong{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:12px}
-.reference-picker li input{padding:2px 0;font-size:12px}
-.reference-picker li button{font-size:12px}
-#shared-reference-list{padding-left:19px;margin:5px 0;overflow-wrap:anywhere}
-#codex-connection{margin-top:13px;color:var(--muted)}
-#codex-connection p{margin:5px 0}
-#codex-path{display:block;font-size:11px;overflow-wrap:anywhere}
-#generation-progress{margin-top:17px}
-.run-time{display:flex;justify-content:space-between;align-items:center}
-.run-time time{font:12px ui-monospace,SFMono-Regular,monospace;color:var(--muted)}
-#generation-steps{margin:8px 0 0;padding:0;list-style:none;border-top:1px solid var(--rule)}
-#generation-steps li{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--soft-rule);padding:8px 0;color:var(--muted)}
-#generation-steps li::before{content:'';width:8px;height:8px;border:1px solid var(--rule);flex:none}
-#generation-steps [aria-current=step]{color:var(--ink);font-weight:650}
-#generation-steps [aria-current=step]::before{background:var(--signal);border-color:var(--signal)}
-#generation-steps [data-complete]::before{background:var(--muted);border-color:var(--muted)}
+#source-path{width:100%;user-select:all;font:12px ui-monospace,monospace;padding:9px;background:var(--wash)}
+#source-info,#workspace-location{overflow-wrap:anywhere}
 #example-list button{border-bottom:1px solid var(--soft-rule)}
 dialog{border-radius:14px;box-shadow:0 16px 50px #0002;user-select:text}
 dialog label{margin:12px 0}
@@ -189,7 +155,7 @@ dialog button:not(.accent){background:var(--wash)}
 #asset-lab header,.lab-row{display:flex;align-items:center;gap:12px;justify-content:space-between}
 #asset-lab header{height:55px;padding:0 17px;border-bottom:1px solid var(--rule)}
 #lab-env{width:228px;margin:0 auto 0 8px}
-#lab-done,#lab-ai,#lab-play,#lab-more,.open-playground{background:var(--wash)}
+#lab-done,#lab-play,#lab-more,.open-playground{background:var(--wash)}
 .lab-columns{height:calc(100% - 55px);display:grid;grid-template-columns:188px minmax(0,1fr) 255px}
 .lab-columns>aside,.lab-stage{overflow:auto;padding:16px}
 .lab-columns>aside:first-child{border-right:1px solid var(--rule)}
@@ -205,7 +171,7 @@ dialog button:not(.accent){background:var(--wash)}
 #lab-saved button{width:100%;justify-content:start;padding:5px 2px}
 #lab-saved span,#lab-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lab-saved canvas{width:52px;flex:none;border-radius:4px}
-#lab-ai,#lab-save,.open-playground{width:100%}
+#lab-save,.open-playground{width:100%}
 #lab-status{font-size:11px}
 .lab-stage{background:#f6f6f6;display:flex;flex-direction:column;gap:12px;padding:14px 20px}
 .lab-row button{background:white}
@@ -232,7 +198,6 @@ dialog button:not(.accent){background:var(--wash)}
 #asset-lab:has(#lab-env option[value=workshop]:checked) #lab-preview{background:#f5fbff}
 #lab-saved .asset-use:disabled{opacity:1}
 #lab-types button:focus-visible,#lab-cards button:focus-visible{outline:2px solid #0064bf}
-#asset-lab .review-toggle{display:flex;gap:6px;align-items:center}#lab-review{width:auto}
 
 .lab-transport input{flex:1;min-width:40px;accent-color:var(--blue)}
 .lab-transport output{font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted)}

@@ -30,8 +30,7 @@
       "app"
     ],
     "resources": {
-      "resources/runtime/": "runtime/",
-      "resources/creative/": "creative/"
+      "resources/runtime/": "runtime/"
     },
     "icon": [
       "icons/icon.png",

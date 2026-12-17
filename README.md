@@ -1,6 +1,6 @@
 # Visualizer Engine
 
-Local motion-graphics studio that turns narration briefs into frame-addressable scene data, editable portrait/landscape layouts, and editorial exports for DaVinci Resolve.
+A programmable motion graphics studio for coding agents. Prompt your agent in your editor to create or revise `scene.json`. Studio reloads saved changes, previews portrait and landscape layouts, and exports video for DaVinci Resolve.
 
 ## Layout
 
@@ -33,8 +33,8 @@ open 'src-tauri/target/release/bundle/macos/Visualizer Engine.app'
 Tests:
 
 ```sh
-cd proofs && npm test
-cd studio && npm run prepare:studio && npm test
+(cd proofs && npm test)
+(cd studio && npm run prepare:studio && npm test)
 cargo test --manifest-path studio/src-tauri/Cargo.toml
 ```
 

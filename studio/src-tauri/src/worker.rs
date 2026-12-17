@@ -35,6 +35,7 @@ pub fn executable(name: &str, override_var: &str) -> StudioResult<PathBuf> {
     ))
 }
 
+#[cfg(test)]
 pub fn codex_executable() -> StudioResult<PathBuf> {
     if let Ok(path) = executable("codex", "VISUALIZER_CODEX") {
         return Ok(path);
@@ -82,19 +83,6 @@ pub fn node(runtime: &Path) -> StudioResult<Command> {
     let mut command = Command::new(executable);
     command.arg(runtime.join("editorial.mjs"));
     Ok(command)
-}
-
-pub fn codex_label(path: &Path) -> &'static str {
-    let resolved = path.canonicalize().unwrap_or_else(|_| path.to_owned());
-    if resolved.components().any(|part| {
-        part.as_os_str()
-            .to_string_lossy()
-            .starts_with("openai.chatgpt-")
-    }) {
-        "VS Code extension"
-    } else {
-        "Codex CLI"
-    }
 }
 
 pub fn reply(output: &str) -> StudioResult<Value> {

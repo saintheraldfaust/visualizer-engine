@@ -1,20 +1,16 @@
 import {assetStudio} from './assets.mjs';
 import {artworkFor} from '../worker/artwork.mjs';
 import {workspace,panel} from './workspace.mjs';
-import {Channel,invoke} from '@tauri-apps/api/core';
+import {invoke} from '@tauri-apps/api/core';
 import {open as choose,save as chooseSave} from '@tauri-apps/plugin-dialog';
 import {acousticDuration,acousticEndingStart} from '../worker/acoustic-terminal.mjs';
 import {createLayerEditor} from './layers.mjs';
-import {referencePicker} from './references.mjs';
-
 const $ = id => document.getElementById(id);
 const status = (text, bad=false) => {$('status').textContent=text;$('status').classList.toggle('error',bad);};
 const error = message => status(String(message),true);
 const clone = value => structuredClone(value);
-const generateReferences=referencePicker($('generate-references'),$('generate-dialog'));
-const revisionReferences=referencePicker($('revision-references'),$('commission-dialog'));
-let activeExport, generationSource, generating=false;
-let snapshot, draft, priorProposal, frame=0, playing=false, animation, inFlight=false, queued=false, dirty=false, epoch=0;
+let activeExport;
+let snapshot, draft, frame=0, playing=false, animation, inFlight=false, queued=false, dirty=false, epoch=0;
 const rate = () => draft.fps.numerator/draft.fps.denominator;
 const maxFrame = () => Math.max(0,Math.floor(draft.durationSeconds*rate()+1e-9)-1);
 const profile = () => draft.aspect==='9:16'?'portrait':'landscape';
@@ -53,7 +49,7 @@ function studyControls(){
   $('environment').replaceChildren(...environments.map(([id,label])=>new Option(label,id)));
   $('environment').value=draft.environment==='exhibit'?'arcade':draft.environment;
   for(const field of ['seed-field','heading-field','heading-hint']) $(field).hidden=!['shuffle','shuffle-comparison'].includes(draft.activity);
-  $('commission-panel').hidden=!['shuffle','custom'].includes(draft.activity);
+
   $('alpha-option').disabled=draft.activity!=='shuffle';
   if($('alpha-option').disabled && $('codec').value==='prores-alpha')$('codec').value='h264';
   $('word-field').hidden=draft.activity!=='text';
@@ -152,7 +148,8 @@ function populate(reset=true){
 }
 function updateStage() {
   const isBrief=draft.activity==='brief';
-  const hasNarration=Boolean(draft.brief.narration.trim());
+  $('source').hidden=false;
+  $('source').disabled=!sourcePath;
   $('project-tools').hidden=false;
   $('revision-tools').hidden=false;
   $('generation-note').hidden=!draft.directingNote;
@@ -161,14 +158,14 @@ function updateStage() {
   $('stage-start').hidden=!isBrief;
   $('stage').dataset.empty=String(isBrief);
   $('header-context').textContent=isBrief?'Brief':'Composition';
-  for(const id of ['timeline','tools','tabs','show-script','toggle-layers'])$(id).hidden=isBrief;
+  for(const id of ['timeline','tools','tabs','toggle-layers'])$(id).hidden=isBrief;
   if(isBrief){
     if(layerEditor.isOpen())layerEditor.close(true);
     stage.removeAttribute('src');
     $('stage-message').hidden=true;
-    $('start-title').textContent=hasNarration?'Your script is saved':'Start with a script';
-    $('start-description').textContent=hasNarration?'Reopen the script to generate a preview.':'Paste the narration or full visual commission you want to turn into a shot.';
-    $('start-primary').textContent=hasNarration?'Open script…':'Write or paste a script…';
+    $('start-title').textContent='Open your project source';
+    $('start-description').textContent='Ask your coding agent to turn the saved brief into a custom composition in scene.json.';
+    $('start-primary').textContent='Project source…';
   }else{
     if(!stage.hasAttribute('src')){
       $('stage-message').textContent='Preparing preview…';
@@ -176,14 +173,9 @@ function updateStage() {
     }
   }
 }
-function clearProposal(){
-  priorProposal=null;
-  $('proposal-bar').hidden=true;
-  $('proposal').textContent='';
-}
 function mark(isDirty=true){
   dirty=isDirty;
-  $('revision').textContent=dirty?'Unsaved changes':'';
+  $('revision').textContent=dirty?'Unsaved changes · Source reload paused':'';
   const hasComposition=draft.activity!=='brief';
   $('export').disabled=(!hasComposition||dirty)&&!activeExport;
   $('save').disabled=!dirty;
@@ -300,7 +292,8 @@ async function showRevisions(){
 }
 async function acceptProject(result){
   snapshot=result;
-  clearProposal();
+  sourcePath=null;
+  sourceError='';
   draft=clone(snapshot.scene);
 
   stage.removeAttribute('src');
@@ -312,8 +305,14 @@ async function acceptProject(result){
   populate();
   await showProjects();
   await showRevisions();
-  status(draft.activity==='brief'?'':'Project opened');
-  await show();
+  status('Project opened');
+  void show();
+  const path=await invoke('project_source',{project:result.project});
+  if(snapshot.project===result.project){
+    sourcePath=path;
+    $('source').disabled=false;
+    await refreshSource();
+  }
 }
 async function openProject(project){pause();await acceptProject(await invoke('open_project',{project}));}
 async function save(){
@@ -325,7 +324,6 @@ async function save(){
     const result=await invoke('save_revision',{project:current,expected,scene:saving});
     if(snapshot.project!==current)return;
     snapshot=result;
-    clearProposal();
     mark(JSON.stringify(saving)!==JSON.stringify(draft));
     await showRevisions();
     status('Revision saved');
@@ -343,12 +341,11 @@ async function importFile(kind){
     }
     const result=await invoke(kind,{path,scene:draft});
     pause();
-    clearProposal();
     draft=result;
     frame=0;
     populate();
     changed();
-    status(kind==='import_brief'?'Brief imported. Commission or attach a composition.':'Composition imported. Save a revision to export.');
+    status(kind==='import_brief'?'Save the brief to edit it in your source folder.':'Composition imported. Save a revision to export.');
   }catch(message){error(message);}
 }
 async function renderExport(){
@@ -387,228 +384,94 @@ async function renderExport(){
     $('export').disabled=dirty||draft.activity==='brief';
   }
 }
-function beginCommission(){
-  if(!draft||$('commission-panel').disabled)return;
-  $('commission-error').textContent='';
-  revisionReferences.set(draft.brief.references);
-  $('commission-dialog').showModal();
-}
-function propose(){
-  if(!draft)return;
-  if(revisionReferences.busy()){
-    $('commission-error').textContent='Wait for the reference images to finish attaching.';
-    return;
-  }
-  const references=revisionReferences.get();
-  if(!$('request').value.trim()&&!references.length){
-    $('commission-error').textContent='Enter a visual direction or add a reference image.';
-    return;
-  }
-  $('shared-brief').value=draft.brief.narration;
-  $('shared-direction').value=$('request').value;
-  $('shared-references').hidden=!references.length;
-  $('shared-reference-list').replaceChildren(...references.map(reference=>{
-    const item=document.createElement('li');
-    item.textContent=reference.note?`${reference.name} · ${reference.note}`:reference.name;
-    return item;
-  }));
-  $('commission-dialog').close();
-  $('authorize').returnValue='';
-  $('authorize').showModal();
-}
-$('authorize').addEventListener('close',async()=>{
-  if($('authorize').returnValue!=='send')return;
-  const source=clone(draft), project=snapshot.project;
-  try{
-    $('commission-panel').disabled=true;
-    status('Codex is preparing a proposal…');
-    const result=await invoke('commission',{
-      scene:source,request:$('request').value,references:revisionReferences.get(),confirmed:true,
-    });
-    if(snapshot.project!==project||JSON.stringify(source)!==JSON.stringify(draft)){
-      status('Proposal saved in the agent run folder. The current draft has changed.');
-      return;
-    }
-    priorProposal={scene:source,dirty};
-    draft=result.scene;
-    $('proposal').textContent=result.note;
-    $('proposal-bar').hidden=false;
-    populate();
-    changed();
-    status('Proposal loaded as a draft. Save a revision to keep it.');
-  }catch(message){error(message);}
-  finally{$('commission-panel').disabled=false;}
-});
-$('reject').onclick=()=>{
-  if(!priorProposal)return;
-  const previous=priorProposal;
-  draft=previous.scene;
-  clearProposal();
-  mark(previous.dirty);
-  epoch++;
-  populate();
-  void show();
-  status('Proposal discarded');
-};
-function generationStatus(message,failed=false){
-  $('generate-status').textContent=message;
-  $('generate-status').classList.toggle('error',failed);
-}
-function markRunStep(step,message){
-  [...$('generation-steps').children].forEach((item,index)=>{
-    item.toggleAttribute('data-complete',index<step);
-    if(index===step)item.setAttribute('aria-current','step');
-    else item.removeAttribute('aria-current');
-  });
-  generationStatus(message);
-}
-async function showCodexConnection(){
-  $('codex-source').textContent='Checking Codex connection…';
-  $('codex-path').textContent='';
-  try{
-    const connection=await invoke('codex_connection');
-    $('codex-source').textContent=`${connection.label} · ${connection.account}`;
-    $('codex-path').textContent=connection.path;
-  }catch(message){
-    $('codex-source').textContent='Codex connection unavailable';
-    $('codex-path').textContent=String(message);
-  }
-}
-function openScript(useCurrent=false){
-  if(generating)return;
-  const brief=useCurrent?draft?.brief:null;
-  generationSource=useCurrent&&draft?.activity==='brief'?snapshot:null;
-  $('generate-title').textContent=generationSource?'Generate this shot':brief?'New shot from this script':'New shot';
-  $('script').value=brief?.narration??'';
-  $('direction').value=brief?.direction??'';
-  $('shot-artwork').value=brief?artworkFor(draft):'dimensional';
-  const mode=$('shot-environment');
-  const initial=brief&&draft.environment==='workshop'?'workshop':'arcade';
-  mode.value=initial;
-  let selected=false;
-  library.prepare(brief?draft:null);
-  mode.onchange=()=>{selected=true;library.menus();};
-  $('script').oninput=()=>{
-    if(selected)return;
-    const field=$('script').value.replaceAll('*','').match(/^\s*Environment:\s*(.+)$/im)?.[1];
-    mode.value=field?(/^(blue )?graph[ -]paper/i.test(field)?'workshop':'arcade'):initial;
-    library.menus();
-  };
-  generateReferences.set(brief?.references);
-  $('generate').textContent='Generate';
-  $('codex-connection').hidden=false;
-  $('codex-connection').open=false;
-  generationStatus('');
-  $('generate-dialog').showModal();
-  $('script').focus();
-  void showCodexConnection();
-}
-$('new-toggle').onclick=()=>openScript();
-$('show-script').onclick=()=>openScript(true);
-$('start-primary').onclick=()=>openScript(true);
-$('close-generate').onclick=()=>$('generate-dialog').close();
-$('stop-generation').onclick=async()=>{
-  $('stop-generation').disabled=true;
-  try{
-    if(await invoke('stop_generation'))generationStatus('Stopping Codex…');
-  }catch(message){
-    generationStatus(String(message),true);
-    $('stop-generation').disabled=false;
-  }
-};
-$('generate-dialog').addEventListener('cancel',event=>{if(generating)event.preventDefault();});
-$('generate-form').onsubmit=async event=>{
-  event.preventDefault();
-  if(generating)return;
-  const script=$('script').value, direction=$('direction').value;
-  if(!script.trim()){generationStatus('Enter a script to generate a shot.',true);return;}
-  if(generateReferences.busy()){generationStatus('Wait for the reference images to finish attaching.',true);return;}
-  if(!mayReplace())return;
-  generating=true;
+let workspaceFolder=null, sourcePath=null, checking=false, sourceError='';
+function newProject(){
   pause();
-  $('generate').hidden=$('close-generate').hidden=$('script-fields').hidden=true;
-  $('generation-progress').hidden=$('stop-generation').hidden=false;
-  $('stop-generation').disabled=true;
-  const start=performance.now();
-  const updateTime=()=>{
-    const seconds=Math.floor((performance.now()-start)/1000);
-    $('generation-time').textContent=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
-  };
-  updateTime();
-  const timer=setInterval(updateTime,1000);
-  markRunStep(0,'Saving your script…');
-  let receivedTurn=false,reviewing=false;
+  $('new-form').reset();
+  workspaceFolder=null;
+  $('workspace-location').textContent='Studio projects folder';
+  $('new-error').textContent='';
+  library.prepare();
+  $('new-dialog').showModal();
+  $('project-name').focus();
+}
+$('choose-workspace').onclick=async()=>{
   try{
-    const source=generationSource?[generationSource.project,generationSource.revision]:null;
-    const references=generateReferences.get();
-    const saved=await invoke('prepare_generation',{script,direction,references,source,assets:await library.selection(script+' '+direction),artifactStyle:$('shot-artwork').value,environment:$('shot-environment').value||null});
-    generationSource=saved;
-    await acceptProject(saved);
-    $('generation-method').textContent='Build the shot';
-    markRunStep(1,'Choosing the scene method…');
-    const progress=new Channel();
-    progress.onmessage=({stage,path,label})=>{
-      switch(stage){
-        case 'connecting':
-          $('generation-method').textContent='Generate with Codex';
-          markRunStep(1,'Opening the Codex connection…');
-          if($('codex-path').textContent!==path)$('codex-source').textContent=label;
-          $('codex-path').textContent=path;
-          $('stop-generation').disabled=false;
-          break;
-        case 'proofing':
-          $('stop-generation').disabled=false;
-          markRunStep(2,'Rendering portrait and landscape frames for review…');
-          break;
-        case 'reviewing':
-          reviewing=true;
-          markRunStep(2,'Checking the draft against your brief…');
-          break;
-        case 'request-sent':
-          if(!receivedTurn)markRunStep(1,'Request handed to the CLI. Waiting for Codex to start.');
-          break;
-        case 'turn-started':
-          receivedTurn=true;
-          if(reviewing){markRunStep(2,'Codex is reviewing the render and correcting the scene…');break;}
-          markRunStep(1,references.length?'Codex is using the attached references to design the shot.':
-            'Codex started the generation turn. Waiting for the drawing program.');
-          break;
-        case 'connection-warning':
-          generationStatus('Codex reported a connection or provider issue. Waiting for the run to settle.');
-          break;
-        case 'turn-failed':
-          generationStatus('The Codex turn failed. Waiting for the CLI to exit.',true);
-          break;
-        case 'turn-completed':
-          $('stop-generation').disabled=true;
-          markRunStep(2,'Codex returned its response.');
-          break;
-        case 'validating':
-          $('stop-generation').disabled=true;
-          markRunStep(2,'Checking the scene and both layouts…');
-          break;
-        case 'saving':
-          markRunStep(2,'Saving the validated scene…');
-          break;
-      }
-    };
-    const result=await invoke('generate_shot',{project:saved.project,revision:saved.revision,progress});
-    markRunStep(3,'Rendering the first frame…');
-    await acceptProject(result.snapshot);
-    $('generate-dialog').close();
-    if(!$('status').classList.contains('error'))status('Shot generated and saved');
-  }catch(message){
-    if(!$('generate-dialog').open){error(message);return;}
-    generationStatus(String(message),true);
-    $('generate').textContent='Retry generation';
-  }finally{
-    clearInterval(timer);
-    generating=false;
-    $('generate').hidden=$('close-generate').hidden=$('script-fields').hidden=false;
-    $('generation-progress').hidden=$('stop-generation').hidden=true;
-  }
+    const folder=await choose({directory:true,multiple:false,title:'Create a project folder inside…'});
+    if(!folder)return;
+    workspaceFolder=folder;
+    $('workspace-location').textContent='New subfolder in '+folder;
+  }catch(e){$('new-error').textContent=String(e);}
 };
-$('commission-panel').onclick=beginCommission;
+$('new-toggle').onclick=newProject;
+$('cancel-new').onclick=()=>$('new-dialog').close();
+$('shot-environment').onchange=library.menus;
+$('new-form').onsubmit=async event=>{
+  event.preventDefault();
+  if(!mayReplace())return;
+  $('create-project').disabled=true;
+  try{
+    const result=await invoke('new_project',{name:$('project-name').value,
+      workspace:workspaceFolder,environment:$('shot-environment').value,assets:await library.selection()});
+    $('new-dialog').close();
+    await acceptProject(result);
+    showSource();
+  }catch(e){
+    if($('new-dialog').open)$('new-error').textContent=String(e);
+    else error(e);
+  }finally{$('create-project').disabled=false;}
+};
+function showSource(){
+  pause();
+  $('source-path').value=sourcePath||'';
+  $('source-info').textContent=dirty?'Save your visual changes before editing the source.':sourceError;
+  $('source-dialog').showModal();
+}
+$('editor').value=localStorage.getItem('studio:editor')||'Visual Studio Code';
+$('source').onclick=showSource;
+$('start-primary').onclick=()=>snapshot?showSource():newProject();
+$('source-path').onclick=()=>$('source-path').select();
+$('close-source').onclick=()=>$('source-dialog').close();
+$('open-source').onclick=async()=>{
+  const editor=$('editor').value;
+  try{
+    await invoke('open_source',{project:snapshot.project,editor});
+    localStorage.setItem('studio:editor',editor);
+    $('source-dialog').close();
+  }catch(e){$('source-info').textContent=String(e);}
+};
+$('reload-source').onclick=()=>{if(mayReplace())void refreshSource(true);};
+
+async function refreshSource(manual=false){
+  if(!sourcePath||checking||activeExport||(!manual&&(dirty||document.querySelector('dialog[open]'))))return;
+  const base=snapshot;
+  checking=true;
+  try{
+    const result=await invoke('sync_source',{project:base.project,expected:base.revision});
+    if(snapshot!==base||(!manual&&dirty))return;
+    if(sourceError)status('Source connected');
+    sourceError='';
+    if(!result&&!manual)return;
+    if(manual)$('source-dialog').close();
+    pause();
+    snapshot=result??base;
+    draft=clone(snapshot.scene);
+    frame=Math.min(frame,maxFrame());
+    epoch++;
+    $('current-project').textContent=draft.brief.title||snapshot.project;
+    mark(false);
+    populate();
+    status('Source reloaded');
+    await showRevisions();
+    await show();
+  }catch(e){
+    if(snapshot!==base)return;
+    sourceError='scene.json · '+String(e);
+    $('source-info').textContent=sourceError;
+    error(sourceError);
+  }finally{checking=false;}
+}
+setInterval(()=>void refreshSource(),900);
 
 $('show-examples').onclick=async()=>{
   try{
@@ -664,13 +527,12 @@ $('save-package').onclick=async()=>{
   }catch(message){error(message);}
 };
 $('import-brief').onclick=()=>importFile('import_brief');
-$('propose').onclick=propose;
+
 $('restore').onclick=async()=>{
   if(!mayReplace()||!$('revisions').value)return;
   try{
     draft=(await invoke('read_revision',{project:snapshot.project,revision:$('revisions').value})).scene;
     pause();
-    clearProposal();
     populate();
     changed();
     status('Revision opened as a draft');
@@ -746,6 +608,6 @@ try{
     $('project-tools').hidden=false;
     $('revision-tools').hidden=true;
     status('');
-    openScript();
+    newProject();
   }
 }catch(message){error(message);}

@@ -4,11 +4,11 @@
 <body>
 <main>
   <nav class="rail" aria-label="Studio">
-    <button id="new-toggle" title="New shot…" aria-label="New shot…"><span>New</span></button>
+    <button id="new-toggle" title="New project…" aria-label="New project…"><span>New</span></button>
     <button id="toggle-layers" aria-pressed="true">Layers</button>
     <button id="assets">Assets</button>
     <button id="files">Projects</button>
-    <button id="show-script" hidden>Script</button>
+    <button id="source" hidden>Source</button>
     <button id="show-examples" aria-label="Examples…">Examples</button>
     <button id="focus" title="Toggle panels (⌘⇧&#92;)">Panels</button>
   </nav>
@@ -29,7 +29,7 @@
         </div>
       </details>
       <details id="generation-note" class="folio" hidden>
-        <summary>Generation notes</summary>
+        <summary>Scene notes</summary>
         <p id="directing-note"></p>
       </details>
     </div>
@@ -53,9 +53,9 @@
       <div id="layer-outline" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
       <p id="stage-message" hidden>Preparing preview…</p>
       <div id="stage-start" class="stage-start">
-        <h2 id="start-title">Start with a script</h2>
-        <p id="start-description">Paste the narration or full visual commission you want to turn into a shot.</p>
-        <button id="start-primary" class="accent" type="button">Write or paste a script…</button>
+        <h2 id="start-title">Create a motion project</h2>
+        <p id="start-description">Edit the scene with your coding agent and preview saved changes here.</p>
+        <button id="start-primary" class="accent" type="button">New project…</button>
       </div>
     </div>
     <div id="tools" aria-label="Canvas tools" hidden>
@@ -69,9 +69,6 @@
       <i></i>
       <button id="undo" title="Undo (⌘Z)" disabled></button>
       <button id="redo" title="Redo (⇧⌘Z)" disabled></button>
-    </div>
-    <div id="proposal-bar" hidden>
-      <p id="proposal"></p><button id="reject" type="button">Discard proposal</button>
     </div>
     <div id="timeline" class="timeline" hidden>
       <div class="transport">
@@ -147,7 +144,6 @@
       <p id="layer-hint" class="hint" role="status"></p></section>
     </div>
     </div>
-    <button id="commission-panel" hidden>Revise…</button>
   </aside>
 </main>
 <footer><span id="status" role="status">Opening project library</span><span id="revision"></span></footer>
@@ -176,89 +172,38 @@
       <div class="pair"><label><span id="lab-detail-name">Detail</span><select id="lab-detail"></select></label><label>Animation<select id="lab-motion"></select></label></div>
       <p id="lab-anchor" class="hint"></p><label id="lab-sample-field">Preview text<input id="lab-sample" maxlength="110" value="A day on Mars is a little longer."></label>
       <hr>
-      <label>Creative direction<textarea rows="3" id="lab-prompt" maxlength="900" placeholder="What should change in this design?"></textarea></label>
-      <label class="review-toggle"><input type="checkbox" id="lab-review" checked> Review rendered draft</label>
-      <p class="hint">Sends the design and direction to Codex. Review adds a second call with four rendered views.</p>
-      <button id="lab-ai">Generate with Codex</button>
-      <hr>
       <label>Asset name<input id="lab-name" maxlength="48" placeholder="Give this design a name"></label>
       <button class="accent" id="lab-save">Resolve to library</button>
       <p id="lab-status" role="status"></p>
     </aside>
   </div>
 </dialog>
-<dialog id="generate-dialog" aria-labelledby="generate-title">
-  <form id="generate-form">
-    <h2 id="generate-title">New shot</h2>
-    <div id="script-fields">
-      <label for="script">Script</label>
-      <textarea id="script" rows="11" required placeholder="Paste narration or the full commission, including any timing or format notes."></textarea>
-      <label for="direction">Visual direction <span>(optional)</span></label>
-      <textarea id="direction" rows="3" placeholder="Describe what the viewer should see, what should move, or what should land."></textarea>
-      <div class="pair">
-      <label>Environment
+<dialog id="new-dialog" aria-labelledby="new-title">
+  <form id="new-form">
+    <h2 id="new-title">New project</h2>
+    <p>Start with an editable title. Ask your coding agent to create or revise the animation in scene.json.</p>
+    <label>Project name<input id="project-name" required maxlength="60" placeholder="Monthly growth" autofocus></label>
+    <label>Source location</label>
+    <button type="button" id="choose-workspace">Choose parent folder…</button>
+    <p id="workspace-location" class="hint">Studio projects folder</p>
+    <label>Environment
       <select id="shot-environment">
         <option value="arcade">Arcade Model Lab · Player</option>
         <option value="workshop">Blue Graph Paper · Player</option>
       </select></label>
-      <label>Object style<select id="shot-artwork"><option value="dimensional">Dimensional</option><option value="flat">Flat</option></select></label>
-      </div>
       <details id="new-library"><summary>Library assets</summary><div id="new-designs"></div></details>
-      <section id="generate-references" class="reference-picker" aria-label="Generation references"></section>
-      <p class="hint">Codex receives your brief, guidance and attachments, then reviews rendered frames in both formats before saving.</p>
-    </div>
-    <div id="generation-progress" hidden>
-      <div class="run-time"><strong>Generation progress</strong><time id="generation-time" aria-label="Elapsed time">0:00</time></div>
-      <ol id="generation-steps" aria-label="Generation stages">
-        <li>Save script</li><li id="generation-method">Build the shot</li><li>Check and save shot</li><li>Render preview</li>
-      </ol>
-    </div>
-    <details id="codex-connection">
-      <summary id="codex-source">Checking Codex connection…</summary>
-      <p>Custom shots use two Codex runs for design and visual review.</p>
-      <code id="codex-path"></code>
-    </details>
-    <p id="generate-status" role="status" aria-live="polite"></p>
-    <div class="dialog-actions">
-      <button id="close-generate" type="button">Close</button>
-      <button id="stop-generation" type="button" hidden>Stop generation</button>
-      <button class="accent" id="generate" type="submit">Generate</button>
-    </div>
+    <p id="new-error" class="error" role="status"></p>
+    <div class="dialog-actions"><button type="button" id="cancel-new">Cancel</button><button id="create-project" class="accent">Create project</button></div>
   </form>
 </dialog>
-<dialog id="commission-dialog" aria-labelledby="commission-title">
-  <h2 id="commission-title">Commission a shot</h2>
-  <label>Visual direction<textarea id="request" rows="4" maxlength="1500" placeholder="What should the viewer understand or notice?"></textarea></label>
-  <section id="revision-references" class="reference-picker" aria-label="Revision references"></section>
-  <p id="commission-error" class="error" role="status"></p>
-  <div class="dialog-actions">
-    <form method="dialog"><button>Cancel</button></form>
-    <button class="accent" id="propose" type="button">Review before sending…</button>
-  </div>
+<dialog id="source-dialog" aria-labelledby="source-title">
+  <h2 id="source-title">Project source</h2>
+  <p>Give prompts and revisions to your coding agent. Studio watches <strong>scene.json</strong> and saves each valid change as a revision.</p>
+  <input id="source-path" readonly aria-label="Project source folder">
+  <label>Open folder with<select id="editor"><option>Visual Studio Code</option><option>Cursor</option><option>Zed</option><option>Windsurf</option><option>OpenCode</option><option>Codex</option><option>Finder</option></select></label>
+  <p class="hint" id="source-info" role="status"></p>
+  <div class="dialog-actions"><button id="close-source">Close</button><button id="reload-source">Reload source</button><button class="accent" id="open-source">Open folder</button></div>
 </dialog>
-<dialog id="authorize" aria-labelledby="authorize-title">
-  <form method="dialog">
-    <h2 id="authorize-title">Send this brief to Codex?</h2>
-    <p>The configured provider can receive this brief, the shot settings, active creative guidance and rendered frames for review.</p>
-    <label>Narration<textarea id="shared-brief" readonly rows="4"></textarea></label>
-    <label>Visual direction<textarea id="shared-direction" readonly rows="3"></textarea></label>
-    <section id="shared-references" hidden>
-      <strong>Reference images included</strong>
-      <ul id="shared-reference-list"></ul>
-    </section>
-    <div class="dialog-actions"><button value="cancel">Cancel</button><button class="accent" value="send">Send to Codex</button></div>
-  </form>
-</dialog>
-<template id="reference-picker-template">
-  <div class="reference-heading">
-    <strong>Reference images</strong>
-    <button type="button">Add images…</button>
-    <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
-  </div>
-  <p class="hint">Choose or paste up to eight JPEG, PNG or WebP images. The first leads when references differ.</p>
-  <ul hidden></ul>
-  <p class="hint" role="status" aria-live="polite"></p>
-</template>
 <dialog id="delivery" aria-labelledby="delivery-title">
   <form method="dialog">
     <h2 id="delivery-title">Export shot</h2>

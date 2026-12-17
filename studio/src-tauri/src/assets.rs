@@ -1,16 +1,17 @@
+#[cfg(test)]
+use crate::{agent, store::unique_id, worker};
 use crate::{
-    agent,
-    store::{error, read_json, sha256_hex, unique_id, write_json, StudioResult},
-    worker, Studio,
+    store::{error, read_json, sha256_hex, write_json, StudioResult},
+    Studio,
 };
+#[cfg(test)]
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
+#[cfg(test)]
 use serde_json::{json, Value};
-use std::{
-    fs,
-    path::Path,
-    sync::{atomic::AtomicBool, Arc},
-};
+#[cfg(test)]
+use std::sync::{atomic::AtomicBool, Arc};
+use std::{fs, path::Path};
 use tauri::State;
 
 // Retired categories remain valid when opening saved scenes.
@@ -106,6 +107,7 @@ impl Asset {
     pub fn in_library(&self) -> bool {
         matches!(self.kind.as_str(), "character" | "narrative")
     }
+    #[cfg(test)]
     pub fn placement(&self) -> &str {
         match (self.kind.as_str(), self.form) {
             ("character", 7) => {
@@ -201,6 +203,7 @@ pub fn asset_library(state: State<Studio>) -> StudioResult<Vec<Asset>> {
     Ok(library)
 }
 
+#[cfg(test)]
 fn schema(kind: &str) -> Value {
     json!({"type":"object","additionalProperties":false,"required":["name","form","color","weight","detail","motion","shapes"],
       "properties":{
@@ -219,37 +222,7 @@ fn schema(kind: &str) -> Value {
     }})
 }
 
-#[tauri::command]
-pub async fn design_asset(
-    state: State<'_, Studio>,
-    base: Asset,
-    direction: String,
-    proof: Option<String>,
-) -> StudioResult<Asset> {
-    base.validate()?;
-    if !base.in_library() {
-        return Err("Choose a character or narrative design.".into());
-    }
-    if direction.trim().is_empty() || direction.len() > 4000 {
-        return Err("Enter a short direction for Codex.".into());
-    }
-    let job = state.agents.join(unique_id("asset"));
-    let stop = Arc::new(AtomicBool::new(false));
-    {
-        let mut active = state.generation.lock().map_err(error)?;
-        if active.is_some() {
-            return Err("Another generation is running.".into());
-        }
-        *active = Some(stop.clone());
-    }
-    let result =
-        tauri::async_runtime::spawn_blocking(move || generate(&job, base, direction, proof, stop))
-            .await;
-
-    *state.generation.lock().map_err(error)? = None;
-    result.map_err(error)?
-}
-
+#[cfg(test)]
 fn generate(
     job: &Path,
     base: Asset,

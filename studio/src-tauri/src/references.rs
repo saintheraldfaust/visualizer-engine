@@ -1,15 +1,21 @@
-use crate::store::{error, sha256_hex, unique_id, StudioResult};
+use crate::store::StudioResult;
+#[cfg(test)]
+use crate::store::{error, sha256_hex, unique_id};
+#[cfg(test)]
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+#[cfg(test)]
 use std::{
-    collections::BTreeSet,
     fs,
     io::Write,
     path::{Path, PathBuf},
 };
 
 pub const MAX_IMAGES: usize = 8;
+#[cfg(test)]
 const MAX_IMAGE_BYTES: usize = 12 * 1024 * 1024;
+#[cfg(test)]
 const MAX_THUMB_BYTES: usize = 128 * 1024;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -24,6 +30,7 @@ pub struct Reference {
     pub note: String,
 }
 
+#[cfg(test)]
 #[derive(Deserialize)]
 pub struct Upload {
     name: String,
@@ -40,6 +47,7 @@ fn valid_id(id: &str) -> bool {
             .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
 }
 
+#[cfg(test)]
 fn image_format(bytes: &[u8]) -> Option<&'static str> {
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         Some("png")
@@ -52,6 +60,7 @@ fn image_format(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
+#[cfg(test)]
 fn image_bytes(data: &str, limit: usize) -> StudioResult<Vec<u8>> {
     if data.len() > limit.div_ceil(3) * 4 {
         return Err("The reference image is too large.".into());
@@ -87,6 +96,7 @@ pub fn validate(images: &[Reference]) -> StudioResult<()> {
     Ok(())
 }
 
+#[cfg(test)]
 fn persist(path: &Path, bytes: &[u8]) -> StudioResult<()> {
     if path.is_file() {
         return Ok(());
@@ -108,6 +118,7 @@ fn persist(path: &Path, bytes: &[u8]) -> StudioResult<()> {
     result
 }
 
+#[cfg(test)]
 pub fn import(root: &Path, upload: Upload) -> StudioResult<Reference> {
     let bytes = image_bytes(&upload.image, MAX_IMAGE_BYTES)?;
     let thumbnail = image_bytes(&upload.thumbnail, MAX_THUMB_BYTES)?;
@@ -142,22 +153,12 @@ pub fn import(root: &Path, upload: Upload) -> StudioResult<Reference> {
     Ok(reference)
 }
 
+#[cfg(test)]
 fn image_path(root: &Path, image: &Reference) -> PathBuf {
     root.join(format!("{}.{}", image.id, image.format))
 }
 
-pub fn thumbnail(root: &Path, id: &str) -> StudioResult<String> {
-    if !valid_id(id) {
-        return Err("Invalid reference image ID.".into());
-    }
-    let bytes = fs::read(root.join(format!("{id}.preview.jpg")))
-        .map_err(|_| "This reference image is unavailable on this Mac.")?;
-    if bytes.len() > MAX_THUMB_BYTES || image_format(&bytes) != Some("jpg") {
-        return Err("The reference preview is invalid.".into());
-    }
-    Ok(format!("data:image/jpeg;base64,{}", STANDARD.encode(bytes)))
-}
-
+#[cfg(test)]
 pub fn stage(root: &Path, job: &Path, images: &[Reference]) -> StudioResult<Vec<String>> {
     validate(images)?;
     images
